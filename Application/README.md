@@ -43,13 +43,23 @@ Application/
   frontend/         the whole UI: a Next.js app in TypeScript, statically
                     exported and served by this process on the same origin
     app/            page.tsx (the one page), layout.tsx, globals.css —
-                    the MOF stylesheet, carried over unchanged
-    components/     SignIn, Sidebar, TopBar, Chat, MessageBubble,
-                    KnowledgeBase, ProjectPicker
-    lib/            api.ts (fetch + the SSE reader), storage.ts (the saved
-                    session and recents), display.ts (pure display rules),
-                    i18n.ts (bilingual chrome), useEnjaz.ts (session state)
-    tests/          144 Vitest tests
+                    the stylesheet list, in cascade order
+    shared/         what every use-case tab shares, and the only part a
+                    second team's change can reach: theme/ (the MOF design,
+                    split into tokens, fonts, base, icons, controls),
+                    components/ (AppShell, Sidebar, TopBar, SignIn,
+                    ProjectPicker, LanguageToggle, Icon, ComingSoon),
+                    lib/ (api.ts fetch + the SSE reader, storage.ts the
+                    saved session and recents, display.ts the shared display
+                    rules, i18n.ts the bilingual chrome, session.ts who is
+                    signed in and which project the session is locked to)
+    usecases/       one folder per use case, plus registry.ts — the tab
+                    list, and the only file an added tab touches:
+                    assistant/ is UC3 (Chat, MessageBubble, KnowledgeBase,
+                    its own lib/ and styles/), the other four are the
+                    "Soon" tabs of the use cases not built here
+    tests/          145 Vitest tests
+    STRUCTURE.txt   the layout, in plain English, for the other teams
     out/            the build output this process serves — gitignored
 ```
 

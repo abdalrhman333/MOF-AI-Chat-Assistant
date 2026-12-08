@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import Page from "@/app/page";
-import { SESSION_KEY } from "@/lib/storage";
+import { SESSION_KEY } from "@/shared/lib/storage";
 import { NOURA, PROJECTS, json, routeFetch, sseResponse } from "./helpers";
 
 /** Everything the page needs to get past sign-in and into a conversation. */
@@ -153,8 +153,14 @@ describe("surviving a refresh", () => {
       }),
     );
     render(<Page />);
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // The guard rejects the transcript, so a FRESH conversation opens in its
+    // place. Waiting for that welcome is what makes this test mean anything:
+    // asserting the absence of "leaked?" on its own passed even with the
+    // guard deleted, because nothing had been restored yet either way.
+    expect(await screen.findByText(/Welcome, Noura/)).toBeInTheDocument();
     expect(screen.queryByText("leaked?")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
@@ -321,6 +327,11 @@ describe("switching project", () => {
     await userEvent.click(screen.getByRole("button", { name: /تقييد الجلسة/ }));
 
     expect(window.confirm).toHaveBeenCalled();
+    // And it is actually thrown away: a new conversation, and not a word of
+    // the old project's exchange left under the new project's name.
+    expect(await screen.findByText(/Welcome, Noura/)).toBeInTheDocument();
+    expect(screen.queryByText("سؤال")).toBeNull();
+    expect(screen.queryByText("جواب")).toBeNull();
   });
 
   test("does not warn when there is nothing to lose", async () => {
@@ -338,6 +349,52 @@ describe("switching project", () => {
 
     // Only the welcome is on screen: a confirm here would be noise.
     expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  test("clears the knowledge-base screen too, filter and search included", async () => {
+    // Switching project while READING documents is the case the chat tests
+    // miss: opening a new conversation clears the transcript by itself, but
+    // nothing clears a typed search. Left behind, it filters the new
+    // project's documents by the old project's words.
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ user: NOURA.username, project: "PRJ-02", view: "kb" }),
+    );
+    routeFetch(
+      routes({
+        "/PRJ-02/documents": () =>
+          json({
+            documents: [
+              { filename: "old.pdf", doc_type: "Project Charter", indexing_status: "indexed" },
+            ],
+            last_sync: null,
+          }),
+        "/PRJ-05/documents": () =>
+          json({
+            documents: [
+              { filename: "new.pdf", doc_type: "Risk Register", indexing_status: "indexed" },
+            ],
+            last_sync: null,
+          }),
+      }),
+    );
+    render(<Page />);
+    await screen.findByText("old.pdf");
+
+    const search = screen.getByPlaceholderText("ابحث في الوثائق");
+    await userEvent.type(search, "old");
+    await waitFor(() => expect(screen.queryByText("old.pdf")).toBeInTheDocument());
+
+    await userEvent.click(screen.getByRole("button", { name: /PRJ-02/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /PRJ-05/ }));
+    await userEvent.click(screen.getByRole("button", { name: /تقييد الجلسة/ }));
+
+    expect(await screen.findByText("new.pdf")).toBeInTheDocument();
+    expect(screen.queryByText("old.pdf")).toBeNull();
+    // Asked for again, not reused: clearing the screen unmounts the table and
+    // its search box with it, so the element typed into above is a detached
+    // node that still carries the old text.
+    expect(screen.getByPlaceholderText("ابحث في الوثائق")).toHaveValue("");
   });
 
   test("choosing the project already in session changes nothing", async () => {

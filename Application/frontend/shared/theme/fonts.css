@@ -1,0 +1,12 @@
+/* The licensed brand typeface, in three weights.
+ * The .ttf files are served by the API from shared/assets/fonts/
+ *
+ * Part of the shared design. Changing it changes every use case.
+ * See STRUCTURE.txt. */
+
+  @font-face { font-family: "DIN Next LT Arabic"; font-weight: 400; font-display: swap;
+               src: url("/assets/fonts/DINNextLTArabic-Regular.ttf") format("truetype"); }
+  @font-face { font-family: "DIN Next LT Arabic"; font-weight: 500; font-display: swap;
+               src: url("/assets/fonts/DINNextLTArabic-Medium.ttf") format("truetype"); }
+  @font-face { font-family: "DIN Next LT Arabic"; font-weight: 700; font-display: swap;
+               src: url("/assets/fonts/DINNextLTArabic-Bold.ttf") format("truetype"); }

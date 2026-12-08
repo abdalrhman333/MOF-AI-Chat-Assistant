@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { ApiError, api, openMessageStream, sse } from "@/lib/api";
+import { ApiError, api, openMessageStream, sse } from "@/shared/lib/api";
 
 function reply(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

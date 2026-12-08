@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { LanguageToggle } from "./LanguageToggle";
-import type { Lang } from "@/lib/types";
-import type { TextKey } from "@/lib/i18n";
+import type { Lang } from "@/shared/lib/types";
+import type { TextKey } from "@/shared/lib/i18n";
 
 export function SignIn({
   lang,

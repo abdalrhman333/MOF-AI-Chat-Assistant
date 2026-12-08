@@ -1,4 +1,8 @@
 /**
+ * A TAB'S OWN NAME IS NOT HERE. Tab labels live with the tab, in
+ * usecases/registry.ts, so adding a use case means editing one file. This
+ * table is for the text the shared chrome and each screen prints.
+ *
  * UI text. Chrome only — every reply the user reads comes from the API.
  *
  * `en` is typed against `ar`, so a key added to one language and forgotten in
@@ -18,13 +22,6 @@ export const AR = {
   project: "المشروع",
   agents: "الوكلاء",
   soon: "قريباً",
-  riskradar: "رادار المخاطر",
-  lessons: "محرك الدروس",
-  lessonsassistant: "المساعد الذكي للدروس المستفادة",
-  qualityassistant: "مساعد مراجعة الجودة الذكي",
-  assistant: "المساعد الذكي",
-  conversation: "المحادثة",
-  knowledgebase: "قاعدة المعرفة",
   rolelabel: "مدير مشروع",
   signout: "تسجيل الخروج",
   notifications: "الإشعارات",
@@ -90,13 +87,6 @@ export const EN: Record<TextKey, string> = {
   project: "Project",
   agents: "Agents",
   soon: "Soon",
-  riskradar: "Risk Radar",
-  lessons: "Lessons Engine",
-  lessonsassistant: "Lessons Learned Assistant",
-  qualityassistant: "Smart Quality Review Assistant",
-  assistant: "Smart Assistant",
-  conversation: "Conversation",
-  knowledgebase: "Knowledge base",
   rolelabel: "Project manager",
   signout: "Sign out",
   notifications: "Notifications",

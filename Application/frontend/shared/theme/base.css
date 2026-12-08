@@ -1,0 +1,14 @@
+/* Document-wide defaults: the page, the body text, the focus ring
+ *
+ * Part of the shared design. Changing it changes every use case.
+ * See STRUCTURE.txt. */
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--page); color: var(--ink); font-family: var(--sans);
+         font-size: 15px; line-height: 1.6; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .55; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .hidden { display: none !important; }

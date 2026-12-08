@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import { translate, type TextKey } from "@/lib/i18n";
-import type { Account, Lang, Project } from "@/lib/types";
+import { translate, type TextKey } from "@/shared/lib/i18n";
+import type { Account, Lang, Project } from "@/shared/lib/types";
 
 export const t = (lang: Lang) => (key: TextKey) => translate(lang, key);
 

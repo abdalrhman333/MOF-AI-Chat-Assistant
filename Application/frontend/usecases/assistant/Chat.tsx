@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Icon } from "./Icon";
+import { Icon } from "@/shared/components/Icon";
 import { MessageBubble } from "./MessageBubble";
-import { formatDate } from "@/lib/display";
-import type { ChatMessage, Lang } from "@/lib/types";
-import type { TextKey } from "@/lib/i18n";
+import { formatDate } from "@/shared/lib/display";
+import type { ChatMessage, Lang } from "@/shared/lib/types";
+import type { TextKey } from "@/shared/lib/i18n";
 
 const STARTERS: TextKey[] = ["try1", "try2", "try3"];
 

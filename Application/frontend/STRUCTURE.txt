@@ -1,0 +1,227 @@
+================================================================================
+ THE ENJAZ FRONTEND - HOW THIS FOLDER IS ORGANISED
+================================================================================
+
+One website, several AI use cases. Each use case is a tab in the left
+sidebar. All tabs share one look: one logo, one set of colours, one font,
+one layout.
+
+Two rules make that work:
+
+  1. Everything shared lives in  shared/   - one copy, used by every tab.
+  2. Everything belonging to one use case lives in  usecases/<name>/
+     - and nobody else touches that folder.
+
+If you only remember one thing: work inside your own folder under usecases/,
+and ask before changing anything in shared/.
+
+
+================================================================================
+ 1. THE FOLDERS
+================================================================================
+
+app/
+    Next.js requires this folder, and it holds almost nothing.
+      layout.tsx    the page wrapper (Arabic, right-to-left, the browser tab
+                    title and icon)
+      page.tsx      sign in -> choose a project -> show the open tab
+      globals.css   NOT a stylesheet. Just a list of the stylesheets to load,
+                    in order. Add your own at the end of this list.
+
+shared/                 <<< COMMON TO EVERY USE CASE. CHANGES AFFECT EVERYONE.
+    theme/
+      tokens.css      all the colours, the corner radius, the shadow, the font
+                      name. THIS is the file to edit to re-brand the site.
+      fonts.css       loads the DIN Next LT Arabic font in three weights
+      base.css        page defaults: body text, focus outline
+      icons.css       the icon pictures
+      controls.css    buttons, text inputs, pills, search boxes
+    components/
+      AppShell.tsx    the frame: sidebar on one side, top bar above, your
+                      screen in the middle
+      Sidebar.tsx     the left bar. It does NOT contain the tab list - it
+                      reads it from usecases/registry.ts
+      TopBar.tsx      logo, language switch, user menu, sign out
+      SignIn.tsx      the sign-in screen
+      ProjectPicker.tsx  the "choose a project" dialog
+      LanguageToggle.tsx AR / EN switch
+      Icon.tsx        every icon available to you, by name
+      ComingSoon.tsx  the placeholder screen for a tab that is not built yet
+      styles/         CSS for the components above (shell, sign-in, picker)
+    lib/
+      session.ts      who is signed in, which project the session is locked
+                      to, the language. Your tab is handed this.
+      api.ts          how to call the backend
+      storage.ts      what the browser remembers between visits
+      i18n.ts         Arabic and English text for the shared parts
+      display.ts      shared helpers: dates, project names, text direction
+      types.ts        shared data shapes
+
+assets/
+    logo.svg          the ministry logo
+    fonts/            the licensed font files
+    Shared by every tab, but NOT inside shared/: the Python API serves these
+    two paths directly off disk, so they have to stay where they are.
+
+usecases/               <<< ONE FOLDER PER USE CASE. YOURS IS YOURS.
+    registry.ts       THE TAB LIST. The one file you edit to add or switch on
+                      a tab. See section 3.
+    assistant/        UC3 - the smart assistant chatbot (built)
+      index.tsx         the tab's entry point
+      Chat.tsx          the conversation screen
+      MessageBubble.tsx one message
+      KnowledgeBase.tsx the documents screen
+      lib/              this tab's own logic - nothing else can see it
+      styles/           this tab's own CSS
+    risk-intel/       Risk Radar       (placeholder, marked "Soon")
+    lessons-engine/   Lessons Engine   (placeholder, marked "Soon")
+    lessons-learned/  Lessons Learned Assistant (placeholder, marked "Soon")
+    quality-review/   Quality Review   (placeholder, marked "Soon")
+
+tests/
+    The test suite for the shared parts and for UC3.
+
+
+================================================================================
+ 2. WHERE TO CHANGE THE LOOK
+================================================================================
+
+  The logo                assets/logo.svg
+                          (replace the file; keep the same name)
+
+  The colours             shared/theme/tokens.css
+                          Every colour in the site comes from here. Change
+                          --brand and the whole site changes. Never write a
+                          colour like #005459 in your own CSS - write
+                          var(--brand) so your tab follows the brand.
+
+  The font                shared/theme/fonts.css   (the font files)
+                          shared/theme/tokens.css  (--sans, the font name)
+                          The font files themselves are in
+                          assets/fonts/
+
+  Buttons, inputs         shared/theme/controls.css
+                          Use class="btn" and you get the standard button.
+
+  The sidebar / top bar   shared/components/Sidebar.tsx, TopBar.tsx
+                          and shared/components/styles/shell.css
+
+  Your own screens        usecases/<your-folder>/styles/
+                          Put ALL your CSS here, and prefix your rules with
+                          your own class or id so they cannot reach another
+                          tab's screen. Do not write bare `table { }` or
+                          `h1 { }` - that would style every tab.
+
+
+================================================================================
+ 3. HOW TO ADD A NEW USE CASE
+================================================================================
+
+Five steps. Only step 2 touches a shared file, and only to add one entry.
+
+  STEP 1 - copy a placeholder folder
+
+      copy    usecases/risk-intel/
+      to      usecases/my-usecase/
+
+    Rename the function inside index.tsx to something of your own, for
+    example MyUseCase.
+
+  STEP 2 - add your tab to usecases/registry.ts
+
+    Import your folder at the top:
+
+      import { MyUseCase } from "./my-usecase";
+
+    Then add one entry to the TABS list:
+
+      {
+        id: "my-usecase",
+        icon: "clipboard",
+        label: { ar: "اسم الوكيل", en: "My Use Case" },
+        status: "soon",
+        component: MyUseCase,
+      },
+
+    status: "soon"   -> the tab shows a grey "Soon" pill and cannot be opened
+    status: "ready"  -> the tab is live and clickable
+
+    The order of the TABS list is the order they appear in the sidebar.
+    Available icon names are listed in shared/components/Icon.tsx.
+
+  STEP 3 - build your screen
+
+    Replace <ComingSoon /> in your index.tsx with your own screen. Your
+    component is handed one thing:
+
+      export function MyUseCase({ session }: UseCaseProps) { ... }
+
+    `session` gives you:
+
+      session.me          the signed-in user
+      session.current     the project the session is locked to (may be null)
+      session.lang        "ar" or "en"
+      session.t("key")    shared Arabic/English text
+      session.subView     which of your sub-links is selected
+
+    IMPORTANT: always scope what you fetch to session.current.code. A tab
+    must never show data from a project other than the one the session is
+    locked to.
+
+  STEP 4 - add your CSS
+
+    Put your stylesheet in usecases/my-usecase/styles/main.css, then add one
+    line at the END of app/globals.css:
+
+      @import "../usecases/my-usecase/styles/main.css";
+
+  STEP 5 - switch it on
+
+    Change status to "ready" in registry.ts. That is all.
+
+  Optional - sub-links in the sidebar
+
+    If your tab has more than one screen, list them in your registry entry:
+
+      subViews: [
+        { id: "overview", label: { ar: "نظرة عامة", en: "Overview" } },
+        { id: "details",  label: { ar: "التفاصيل",  en: "Details"  } },
+      ],
+
+    They appear indented under your tab. Read session.subView to decide
+    which one to render. You do not write any navigation code.
+
+
+================================================================================
+ 4. RUNNING IT
+================================================================================
+
+  npm install          once, to download the libraries
+  npm run build        the real build. Writes the out/ folder, which the
+                       Python API serves. ALWAYS run this before testing
+                       against the real app at http://localhost:8000
+  npm run test         the test suite
+  npm run dev          a quick preview on http://localhost:3000
+
+  A WARNING ABOUT npm run dev:
+  The real app is served by the Python API on port 8000, because the sign-in
+  cookie only works when the page and the API are on the same address. On
+  port 3000 there is no API and no sign-in. Use `npm run dev` to look at
+  layout and styling only. For anything that talks to the backend, run
+  `npm run build` and open http://localhost:8000
+
+
+================================================================================
+ 5. THE RULES
+================================================================================
+
+  - Work inside usecases/<your-folder>/. Nothing you write there can break
+    another tab.
+  - Ask before editing anything in shared/. One change there changes every
+    tab for everyone.
+  - Never hard-code a colour. Use the var(--...) names from tokens.css.
+  - Never write a CSS rule that is not scoped to your own screen.
+  - Every label needs both Arabic and English. The site is bilingual and
+    right-to-left in Arabic.
+  - Always scope your data to session.current - the project the session is
+    locked to.

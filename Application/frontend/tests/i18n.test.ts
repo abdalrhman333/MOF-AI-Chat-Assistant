@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { AR, DOC_TYPES_AR, EN, docTypeLabel, translate } from "@/lib/i18n";
+import { AR, DOC_TYPES_AR, EN, docTypeLabel, translate } from "@/shared/lib/i18n";
 
 describe("the two languages", () => {
   test("hold exactly the same keys", () => {

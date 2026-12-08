@@ -8,7 +8,7 @@ import {
   recentProjects,
   rememberProject,
   saveSession,
-} from "@/lib/storage";
+} from "@/shared/lib/storage";
 
 describe("the saved session", () => {
   test("round-trips", () => {

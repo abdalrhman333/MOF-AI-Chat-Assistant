@@ -1,14 +1,14 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
-import { Chat } from "@/components/Chat";
-import { KnowledgeBase } from "@/components/KnowledgeBase";
-import { MessageBubble } from "@/components/MessageBubble";
-import { ProjectPicker } from "@/components/ProjectPicker";
-import { SignIn } from "@/components/SignIn";
-import { TopBar } from "@/components/TopBar";
-import { rememberProject } from "@/lib/storage";
-import type { ChatMessage, ProjectDocument } from "@/lib/types";
+import { Chat } from "@/usecases/assistant/Chat";
+import { KnowledgeBase } from "@/usecases/assistant/KnowledgeBase";
+import { MessageBubble } from "@/usecases/assistant/MessageBubble";
+import { ProjectPicker } from "@/shared/components/ProjectPicker";
+import { SignIn } from "@/shared/components/SignIn";
+import { TopBar } from "@/shared/components/TopBar";
+import { rememberProject } from "@/shared/lib/storage";
+import type { ChatMessage, ProjectDocument } from "@/shared/lib/types";
 import { NOURA, PROJECTS, t } from "./helpers";
 
 const ar = t("ar");

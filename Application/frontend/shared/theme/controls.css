@@ -1,0 +1,20 @@
+/* Reusable controls: buttons, inputs, pills, search boxes
+ *
+ * Part of the shared design. Changing it changes every use case.
+ * See STRUCTURE.txt. */
+
+  /* ---------- shared controls ---------- */
+  .btn { border: 0; border-radius: 10px; padding: 11px 22px; font-weight: 500;
+         background: var(--brand); color: #fff; }
+  .btn:hover:not(:disabled) { background: var(--brand-hover); }
+  .btn.ghost { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+  .btn.ghost:hover:not(:disabled) { background: var(--grey-soft); }
+  .langtoggle { display: flex; gap: 2px; background: var(--grey-soft); border-radius: 10px; padding: 3px; }
+  .langtoggle button { border: 0; background: transparent; border-radius: 8px;
+                       padding: 4px 11px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .langtoggle button[aria-pressed="true"] { background: var(--brand); color: #fff; }
+  .searchbox { position: relative; display: flex; align-items: center; }
+  .searchbox .ic { position: absolute; inset-inline-start: 13px; color: var(--muted); pointer-events: none; }
+  .searchbox input { width: 100%; border: 1px solid var(--line); border-radius: 10px;
+                     padding: 10px 14px; padding-inline-start: 40px; background: var(--panel); }
+  .searchbox input:focus { outline: none; border-color: var(--brand); }

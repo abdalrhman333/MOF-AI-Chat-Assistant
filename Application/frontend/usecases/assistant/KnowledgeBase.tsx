@@ -1,17 +1,17 @@
 "use client";
 
-import { Icon } from "./Icon";
+import { Icon } from "@/shared/components/Icon";
+import { formatDate } from "@/shared/lib/display";
 import {
   countByStatus,
   filterDocuments,
-  formatDate,
   paginate,
   showingSummary,
   statusOf,
   type KbFilter,
-} from "@/lib/display";
-import { docTypeLabel, type TextKey } from "@/lib/i18n";
-import type { DocumentsPayload, Lang } from "@/lib/types";
+} from "./lib/display";
+import { docTypeLabel, type TextKey } from "@/shared/lib/i18n";
+import type { DocumentsPayload, Lang } from "@/shared/lib/types";
 
 const FILTERS: KbFilter[] = ["all", "indexed", "processing", "failed"];
 

@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/types";
+import type { Lang } from "@/shared/lib/types";
 
 /** Two buttons, `aria-pressed` saying which language is live. The same
  *  control appears on the sign-in screen and in the top bar. */

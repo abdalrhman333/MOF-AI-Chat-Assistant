@@ -1,0 +1,84 @@
+/* The layout every tab sits in: sidebar, top bar, main column.
+ * The narrow-screen rule at the end belongs to this layout
+ *
+ * Part of the shared design. Changing it changes every use case.
+ * See STRUCTURE.txt. */
+
+  /* ---------- app shell ---------- */
+  #app { height: 100%; display: grid; grid-template-columns: 272px 1fr; }
+  aside { background: var(--panel); border-inline-end: 1px solid var(--line);
+          display: flex; flex-direction: column; overflow-y: auto; }
+  .side-brand { padding: 20px 16px 16px; text-align: center; border-bottom: 1px solid var(--line); }
+  .side-brand img { width: 128px; display: block; margin: 0 auto; }
+  .side-title { padding: 16px; text-align: center; font-weight: 700; font-size: 17px;
+                border-bottom: 1px solid var(--line); }
+  .side-label { font-size: 12.5px; color: var(--muted); margin: 18px 18px 8px; }
+  .projectbtn { margin: 0 14px; width: calc(100% - 28px); text-align: start; background: var(--panel);
+                border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px;
+                display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .projectbtn:hover { border-color: var(--brand-line); }
+  .projectbtn b { display: block; font-size: 14.5px; color: var(--ink); font-weight: 700; }
+  .projectbtn small { display: block; font-size: 12.5px; color: var(--ink); font-weight: 500; }
+  .projectbtn .ic { color: var(--muted); }
+  nav { display: flex; flex-direction: column; gap: 4px; padding: 0 10px 18px; }
+  nav a { position: relative; display: flex; align-items: center; gap: 12px;
+          padding: 11px 12px; border-radius: 12px; text-decoration: none; color: var(--ink); font-size: 15px; }
+  nav a .ic { color: var(--brand); width: 20px; height: 20px; }
+  nav a .grow { flex: 1; }
+  nav a:hover { background: var(--page); }
+  nav a.agent.active { background: var(--brand-soft); font-weight: 700; }
+  nav a.agent.active .ic { width: 30px; height: 30px; margin: -5px; border-radius: 50%;
+                          background: var(--brand); -webkit-mask: none; mask: none; position: relative; }
+  nav a.agent.active .ic::after { content: ""; position: absolute; inset: 6px; background: #fff;
+                                 -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+  nav a.agent.active::after { content: ""; position: absolute; inset-block: 6px; inset-inline-end: -10px;
+                              width: 4px; border-radius: 4px; background: var(--brand); }
+  nav a.soon { color: var(--muted); cursor: default; }
+  nav a.soon:hover { background: transparent; }
+  nav a.soon .ic { color: var(--muted); }
+  .soonpill { font-size: 11px; background: var(--grey-soft); color: var(--muted);
+              border-radius: 99px; padding: 1px 9px; }
+  nav a.sub { padding-inline-start: 44px; font-size: 14.5px; color: var(--muted); }
+  nav a.sub.active { background: var(--brand-soft); color: var(--ink); font-weight: 700; }
+
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+  .topbar { background: var(--panel); border-bottom: 1px solid var(--line); min-height: 68px;
+            padding: 10px 26px; display: flex; align-items: center; gap: 18px; }
+  .topbar .titles { flex: 1; min-width: 0; }
+  .topbar h2 { margin: 0; font-size: 19px; color: var(--brand); font-weight: 700; }
+  .topbar .meta { font-size: 13px; color: var(--muted); }
+  .userbox { display: flex; align-items: center; gap: 10px; }
+  .avatarwrap { position: relative; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--brand);
+            color: #fff; display: grid; place-items: center; font-weight: 700;
+            border: 0; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .avatar:hover { background: var(--brand-hover); }
+  .avatar:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  /* Anchored to the avatar rather than the whole user box, so it opens under
+     the thing that was clicked in both directions.
+     ⚠️ inset-inline-END, not start. The user box sits at the far edge of the
+     top bar, so a menu anchored at its start grows outward and off the
+     screen — in Arabic it hung past the left edge and produced a horizontal
+     scrollbar. Anchoring the end edge makes it grow inward in both
+     directions. Found in the browser; no unit test sees layout. */
+  .usermenu { position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
+              min-width: 190px; padding: 6px; z-index: 40;
+              background: var(--panel); border: 1px solid var(--line);
+              border-radius: 12px; box-shadow: 0 10px 28px rgba(16,41,43,.16); }
+  .usermenu-item { display: flex; align-items: center; gap: 10px; width: 100%;
+                   border: 0; background: transparent; color: var(--ink);
+                   font: inherit; font-size: 14px; text-align: start;
+                   padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+  .usermenu-item:hover { background: var(--grey-soft); }
+  .usermenu-item .ic { width: 18px; height: 18px; color: var(--muted); }
+  .userbox b { display: block; font-size: 14.5px; line-height: 1.3; }
+  .userbox span { font-size: 12.5px; color: var(--muted); }
+  .iconbtn { border: 0; background: transparent; color: var(--muted); padding: 6px; border-radius: 8px; display: grid; }
+  .iconbtn:hover { background: var(--grey-soft); color: var(--ink); }
+  .iconbtn .ic { width: 21px; height: 21px; }
+  .vsep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 0; }
+
+  @media (max-width: 900px) {
+    #app { grid-template-columns: 1fr; }
+    aside { border: 0; border-bottom: 1px solid var(--line); }
+  }

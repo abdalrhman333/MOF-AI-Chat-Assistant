@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { LanguageToggle } from "./LanguageToggle";
-import { projectName } from "@/lib/display";
-import type { Account, Lang, Project } from "@/lib/types";
-import type { TextKey } from "@/lib/i18n";
+import { projectName } from "@/shared/lib/display";
+import type { Account, Lang, Project } from "@/shared/lib/types";
+import type { TextKey } from "@/shared/lib/i18n";
 
 export function TopBar({
   lang,

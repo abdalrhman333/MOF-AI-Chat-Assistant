@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
-import { bothNames } from "@/lib/display";
-import { recentProjects } from "@/lib/storage";
-import type { Project } from "@/lib/types";
-import type { TextKey } from "@/lib/i18n";
+import { bothNames } from "@/shared/lib/display";
+import { recentProjects } from "@/shared/lib/storage";
+import type { Project } from "@/shared/lib/types";
+import type { TextKey } from "@/shared/lib/i18n";
 
 /**
  * `required` is the picker shown right after sign-in: there is no session

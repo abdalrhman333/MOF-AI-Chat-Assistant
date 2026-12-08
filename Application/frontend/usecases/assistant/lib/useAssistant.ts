@@ -1,78 +1,63 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, api, openMessageStream, sse } from "./api";
-import { directionOf, styleFor, type KbFilter } from "./display";
-import { translate, type TextKey } from "./i18n";
-import {
-  clearSession,
-  readSession,
-  rememberProject,
-  saveSession,
-} from "./storage";
+import { ApiError, api, openMessageStream, sse } from "@/shared/lib/api";
+import { directionOf } from "@/shared/lib/display";
+import { translate } from "@/shared/lib/i18n";
+import type { Session } from "@/shared/lib/session";
 import type {
-  Account,
   ChatMessage,
   DocumentsPayload,
-  Lang,
   OpenedConversation,
   Project,
   Reply,
   Transcript,
-} from "./types";
-
-export type View = "chat" | "kb";
+} from "@/shared/lib/types";
+import { styleFor, type KbFilter } from "./display";
 
 /**
- * Everything the screens do, in one place.
+ * Everything the Smart Assistant tab does: the conversation, the streamed
+ * answer and the knowledge-base screen.
  *
- * The frontend renders decisions; it never makes them. The project list, the
- * welcome, the detected language, the intent, the citations and every
- * refusal all come from the API. What lives here is only which screen is up
- * and what has already been said.
+ * It is handed the shared session and reads from it -- who is signed in,
+ * which project the session is locked to, the language, which sub-view the
+ * sidebar has highlighted. It never writes to it, apart from telling it
+ * which conversation to resume and answering the question "is there
+ * anything to lose if the project changes?".
+ *
+ * Nothing in here is visible to another use case, and nothing in here can
+ * break one.
  */
-export function useEnjaz() {
-  const [lang, setLang] = useState<Lang>("ar");
-  const [me, setMe] = useState<Account | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [current, setCurrent] = useState<Project | null>(null);
+export function useAssistant(session: Session) {
   const [conversation, setConversation] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [view, setView] = useState<View>("chat");
-  const [busy, setBusy] = useState(false);
-  const [booted, setBooted] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<{ open: boolean; required: boolean }>({
-    open: false,
-    required: false,
-  });
   const [starters, setStarters] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   // Kept above the knowledge-base screen rather than inside it, so leaving
   // for the chat and coming back does not silently reset the filter the
-  // reader had chosen — as the single-file build's module globals did.
+  // reader had chosen -- as the single-file build's module globals did.
   const [kb, setKb] = useState<DocumentsPayload | null>(null);
   const [kbError, setKbError] = useState<string | null>(null);
   const [kbFilter, setKbFilter] = useState<KbFilter>("all");
   const [kbQuery, setKbQuery] = useState("");
   const [kbPage, setKbPage] = useState(0);
 
-  const t = useCallback((key: TextKey) => translate(lang, key), [lang]);
-
-  // Read inside async flows, where a state value captured at render time
-  // would be the one from before the flow started.
-  const langRef = useRef(lang);
-  const meRef = useRef(me);
-  const currentRef = useRef(current);
+  // Read inside async flows, where a value captured at render time would be
+  // the one from before the flow started. Declared first, so they are in
+  // step before the effects below run.
+  const langRef = useRef(session.lang);
+  const meRef = useRef(session.me);
+  const currentRef = useRef(session.current);
+  const subViewRef = useRef(session.subView);
   const convRef = useRef(conversation);
   const busyRef = useRef(busy);
-  const viewRef = useRef(view);
-  useEffect(() => void (langRef.current = lang), [lang]);
-  useEffect(() => void (meRef.current = me), [me]);
-  useEffect(() => void (currentRef.current = current), [current]);
+  useEffect(() => void (langRef.current = session.lang), [session.lang]);
+  useEffect(() => void (meRef.current = session.me), [session.me]);
+  useEffect(() => void (currentRef.current = session.current), [session.current]);
+  useEffect(() => void (subViewRef.current = session.subView), [session.subView]);
   useEffect(() => void (convRef.current = conversation), [conversation]);
   useEffect(() => void (busyRef.current = busy), [busy]);
-  useEffect(() => void (viewRef.current = view), [view]);
 
   const seq = useRef(0);
   const nextId = () => `m${(seq.current += 1)}`;
@@ -83,41 +68,7 @@ export function useEnjaz() {
     return id;
   }, []);
 
-  const remember = useCallback(
-    (project: string | null, conv: string | null, where: View) => {
-      saveSession(meRef.current?.username, project, conv, where);
-    },
-    [],
-  );
-
-  /* ------------------------------ signing out ------------------------------ */
-
-  const toLogin = useCallback(() => {
-    // Signing out, or a session that ended, forgets the saved selection: the
-    // next sign-in on this browser — perhaps by someone else — chooses afresh.
-    clearSession();
-    setMe(null);
-    setProjects([]);
-    setCurrent(null);
-    setConversation(null);
-    setMessages([]);
-    setStarters(false);
-    setView("chat");
-    setKb(null);
-    setKbError(null);
-    setKbFilter("all");
-    setKbQuery("");
-    setKbPage(0);
-    setPicker({ open: false, required: false });
-  }, []);
-
-  const endSession = useCallback(() => {
-    // The cookie expired, or the account was removed. Showing a dead chat
-    // that 403s on every message is worse than saying so once. The chat is
-    // cleared with it: those turns belong to a session that no longer exists.
-    toLogin();
-    setLoginError(translate(langRef.current, "expired"));
-  }, [toLogin]);
+  const { endSession, rememberConversation } = session;
 
   /* ------------------------------ conversation ------------------------------ */
 
@@ -139,7 +90,7 @@ export function useEnjaz() {
       });
       setConversation(opened.conversation_id);
       convRef.current = opened.conversation_id;
-      remember(project.code, opened.conversation_id, viewRef.current);
+      rememberConversation(opened.conversation_id);
       // Shown before anything is typed, so it is bilingual: with no message
       // there is no language to reply in.
       push({ kind: "welcome", text: opened.welcome });
@@ -150,7 +101,7 @@ export function useEnjaz() {
       }
       push({ kind: "error", text: (error as Error).message });
     }
-  }, [endSession, push, remember]);
+  }, [endSession, push, rememberConversation]);
 
   const restoreConversation = useCallback(
     async (token: string, project: Project) => {
@@ -159,6 +110,8 @@ export function useEnjaz() {
           `/api/conversations/${encodeURIComponent(token)}`,
         );
         // Never show one project's exchange under another project's name.
+        // The project comes from the session, which is the only thing that
+        // decides what this browser is locked to.
         if (transcript.project_code !== project.code) return false;
         const restored: ChatMessage[] = [];
         if (transcript.welcome) {
@@ -247,7 +200,7 @@ export function useEnjaz() {
             throw failure;
           } else if (name === "done") {
             // The streamed text was a preview; this is the reply that
-            // settles. The final text wins over what was streamed — they
+            // settles. The final text wins over what was streamed -- they
             // agree today, and if they ever stopped agreeing the
             // authoritative one is the one that was parsed and cited.
             const reply = data as Reply;
@@ -312,183 +265,101 @@ export function useEnjaz() {
     }
   }, [endSession]);
 
-  /* ------------------------------ views ------------------------------ */
+  /* --------------------- following the session's project --------------------- */
 
-  const showView = useCallback(
-    (next: View) => {
-      setView(next);
-      viewRef.current = next;
-      remember(currentRef.current?.code ?? null, convRef.current, next);
-      if (next === "chat" && !convRef.current) void startConversation();
-      if (next === "kb") void loadKb();
-    },
-    [loadKb, remember, startConversation],
-  );
+  const forget = useCallback(() => {
+    setConversation(null);
+    convRef.current = null;
+    setMessages([]);
+    setStarters(false);
+    setKb(null);
+    setKbError(null);
+    setKbFilter("all");
+    setKbQuery("");
+    setKbPage(0);
+  }, []);
 
-  /* ------------------------------ projects ------------------------------ */
+  const lastProject = useRef<string | null>(null);
+  const usedSaved = useRef(false);
 
-  const switchProject = useCallback(
-    (next: Project) => {
-      setCurrent(next);
-      currentRef.current = next;
-      setConversation(null);
-      convRef.current = null;
-      setMessages([]);
-      setStarters(false);
-      setKb(null);
-      setKbError(null);
-      setKbFilter("all");
-      setKbQuery("");
-      setKbPage(0);
-      rememberProject(next.code);
-      remember(next.code, null, viewRef.current);
-      if (viewRef.current === "chat") void startConversation();
-      else void loadKb();
-    },
-    [loadKb, remember, startConversation],
-  );
+  /**
+   * The one place this tab decides what to show.
+   *
+   * It runs when the locked project changes -- a sign-in, a switch, a sign-out
+   * -- and when the sidebar moves between this tab's sub-views. A changed
+   * project throws everything away first: nothing from one project may ever
+   * appear under another.
+   */
+  useEffect(() => {
+    const project = session.current;
+    const code = project?.code ?? null;
+    const changedProject = lastProject.current !== code;
+    lastProject.current = code;
+    currentRef.current = project;
 
-  const confirmProject = useCallback(
-    (next: Project) => {
-      setPicker({ open: false, required: false });
-      const now = currentRef.current;
-      if (now && next.code === now.code) return;
-      // A conversation is bound to one project for its lifetime, so switching
-      // means a new one. Confirm first when there is something to lose.
-      const hasTurns = messages.some((m) => m.kind === "user");
-      if (
-        convRef.current &&
-        hasTurns &&
-        typeof window !== "undefined" &&
-        !window.confirm(translate(langRef.current, "switchWarn"))
-      ) {
-        return;
-      }
-      switchProject(next);
-    },
-    [messages, switchProject],
-  );
+    let cancelled = false;
+    void (async () => {
+      if (changedProject) forget();
+      if (!project) return;
 
-  /* ------------------------------ entering ------------------------------ */
-
-  const enterApp = useCallback(
-    async (account: Account, fresh: boolean) => {
-      setMe(account);
-      meRef.current = account;
-      setMessages([]);
-      setStarters(false);
-      setCurrent(null);
-      currentRef.current = null;
-      setConversation(null);
-      convRef.current = null;
-
-      const list = await api<Project[]>("/api/projects");
-      setProjects(list);
-
-      if (!list.length) {
-        clearSession();
-        push({ kind: "refusal", text: translate(langRef.current, "noProjects") });
-        return;
-      }
-
-      // A SIGN-IN always asks: the session is locked to one project, and that
-      // is a choice the user makes on purpose each time — never one the page
-      // makes from what was used last. A REFRESH is not a sign-in: the user
-      // already chose, so the page picks up where they were, and asks only if
-      // there is nothing valid to pick up.
-      if (fresh) {
-        clearSession();
-      } else {
-        const saved = readSession(account.username);
-        const project = saved && list.find((p) => p.code === saved.project);
-        if (saved && project) {
-          setCurrent(project);
-          currentRef.current = project;
+      if (changedProject) {
+        // A refresh, not a sign-in: reopen the conversation that was saved,
+        // once. It is checked against the locked project inside
+        // restoreConversation before a word of it is shown.
+        const saved = session.restored;
+        // `saved.project === code` is belt and braces: the session only hands
+        // over a saved record whose project it has locked to, so no test can
+        // reach the mismatch. Deleting it fails nothing -- the guarantee is
+        // enforced inside restoreConversation, against the transcript the
+        // server actually returned, which is where a test does catch it.
+        if (saved && !usedSaved.current && saved.project === code) {
+          usedSaved.current = true;
           if (saved.conversation) {
             await restoreConversation(saved.conversation, project);
+            if (cancelled) return;
           }
-          showView(saved.view);
-          return;
         }
-        clearSession();
       }
-      setPicker({ open: true, required: true });
-    },
-    [push, restoreConversation, showView],
-  );
 
-  const signIn = useCallback(
-    async (email: string, password: string) => {
-      setLoginError(null);
-      try {
-        const account = await api<Account>("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email, password }),
-        });
-        await enterApp(account, true);
-      } catch (error) {
-        // One message for a wrong password and an unknown address — the
-        // server does not distinguish them, and neither should the screen.
-        const failure = error as ApiError;
-        setLoginError(
-          failure.status === 403
-            ? translate(langRef.current, "loginFailed")
-            : failure.message,
-        );
-      }
-    },
-    [enterApp],
-  );
-
-  const signOut = useCallback(async () => {
-    await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-    toLogin();
-  }, [toLogin]);
-
-  /* ------------------------------ boot ------------------------------ */
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const account = await api<Account>("/api/auth/me");
-        if (!cancelled) await enterApp(account, false);
-      } catch {
-        // Not signed in — the sign-in screen is the one to show.
-      } finally {
-        if (!cancelled) setBooted(true);
-      }
+      if (session.subView === "kb") await loadKb();
+      else if (!convRef.current) await startConversation();
     })();
+
     return () => {
       cancelled = true;
     };
-    // Boots once. enterApp is stable enough for this, and re-running the
-    // boot on a re-render would restart the session the user is in.
+    // Deliberately only these two: the callbacks are stable, and listing the
+    // whole session would reopen the conversation on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [session.current, session.subView]);
 
-  // The document's language and direction follow the toggle.
+  /* ------------------ answering the session's leaving question ------------------ */
+
   useEffect(() => {
-    if (typeof document === "undefined") return;
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  }, [lang]);
+    // A conversation is bound to one project for its lifetime, so switching
+    // means a new one. Confirm first when there is something to lose.
+    session.setLeaveGuard(() => {
+      const hasTurns = messages.some((m) => m.kind === "user");
+      if (!convRef.current || !hasTurns) return true;
+      if (typeof window === "undefined") return true;
+      return window.confirm(translate(langRef.current, "switchWarn"));
+    });
+    return () => session.setLeaveGuard(null);
+  }, [messages, session.setLeaveGuard]);
+
+  // A user with no assigned project has nothing to talk about. Said once, on
+  // screen, rather than pushed into the transcript as if it were a reply.
+  const shown: ChatMessage[] =
+    session.projects.length === 0
+      ? [{ id: "noprojects", kind: "refusal", text: session.t("noProjects") }]
+      : messages;
 
   return {
-    lang,
-    setLang,
-    t,
-    me,
-    booted,
-    projects,
-    current,
     conversation,
-    messages,
+    messages: shown,
     starters,
     busy,
-    view,
-    loginError,
-    picker,
+    ask,
     kb,
     kbError,
     kbFilter,
@@ -497,12 +368,5 @@ export function useEnjaz() {
     setKbFilter,
     setKbQuery,
     setKbPage,
-    signIn,
-    signOut,
-    ask,
-    showView,
-    openPicker: () => setPicker({ open: true, required: false }),
-    closePicker: () => setPicker({ open: false, required: false }),
-    confirmProject,
   };
 }

@@ -1,20 +1,22 @@
 import { describe, expect, test } from "vitest";
 import {
   bothNames,
+  directionOf,
+  formatDate,
+  projectName,
+} from "@/shared/lib/display";
+import {
   chipText,
   countByStatus,
-  directionOf,
   filterDocuments,
-  formatDate,
   paginate,
-  projectName,
   showingSummary,
   showsGroundedLine,
   statusOf,
   styleFor,
   uniqueCitations,
-} from "@/lib/display";
-import type { Citation, Project, ProjectDocument } from "@/lib/types";
+} from "@/usecases/assistant/lib/display";
+import type { Citation, Project, ProjectDocument } from "@/shared/lib/types";
 
 const doc = (over: Partial<ProjectDocument> = {}): ProjectDocument => ({
   filename: "charter.pdf",

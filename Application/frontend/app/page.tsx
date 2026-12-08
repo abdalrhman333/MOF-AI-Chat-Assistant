@@ -1,92 +1,54 @@
 "use client";
 
-import { Chat } from "@/components/Chat";
-import { KnowledgeBase } from "@/components/KnowledgeBase";
-import { ProjectPicker } from "@/components/ProjectPicker";
-import { SignIn } from "@/components/SignIn";
-import { Sidebar } from "@/components/Sidebar";
-import { TopBar } from "@/components/TopBar";
-import { useEnjaz } from "@/lib/useEnjaz";
+import { useState } from "react";
+import { AppShell } from "@/shared/components/AppShell";
+import { ProjectPicker } from "@/shared/components/ProjectPicker";
+import { SignIn } from "@/shared/components/SignIn";
+import { useSession } from "@/shared/lib/session";
+import { DEFAULT_TAB, TABS, tabById } from "@/usecases/registry";
 
 /**
- * The whole UI: sign-in, project picker, assistant chat and the knowledge
- * base. One page, no routing — the screens are states of one session, and a
- * URL for each would be a URL that can be reached out of order, with a
- * project the session is not locked to.
+ * The whole site, in one page.
+ *
+ * Sign in, lock the session to a project, then show whichever use-case tab
+ * is open. There is no routing and no URL per tab on purpose: the session
+ * locks to one project, and a URL for each screen is a URL that can be
+ * reached out of order, with a project the session is not locked to.
+ *
+ * Which tabs exist is not decided here -- see usecases/registry.ts.
  */
 export default function Page() {
-  const app = useEnjaz();
+  const session = useSession();
+  const [tab, setTab] = useState<string>(DEFAULT_TAB);
 
-  if (!app.me) {
+  if (!session.me) {
     return (
       <SignIn
-        lang={app.lang}
-        onLang={app.setLang}
-        t={app.t}
-        error={app.loginError}
-        onSubmit={app.signIn}
+        lang={session.lang}
+        onLang={session.setLang}
+        t={session.t}
+        error={session.loginError}
+        onSubmit={session.signIn}
       />
     );
   }
 
-  const noProjectLabel = app.projects.length ? app.t("pickFirst") : app.t("noProjects");
+  const Screen = tabById(tab).component;
 
   return (
     <>
-      <section id="app">
-        <Sidebar
-          lang={app.lang}
-          t={app.t}
-          current={app.current}
-          view={app.view}
-          onOpenPicker={app.openPicker}
-          onView={app.showView}
-          noProjectsLabel={noProjectLabel}
-        />
-        <main>
-          <TopBar
-            lang={app.lang}
-            onLang={app.setLang}
-            t={app.t}
-            me={app.me}
-            current={app.current}
-            noProjectLabel={noProjectLabel}
-            onSignOut={app.signOut}
-          />
-          {app.view === "chat" ? (
-            <Chat
-              lang={app.lang}
-              t={app.t}
-              messages={app.messages}
-              showStarters={app.starters}
-              busy={app.busy}
-              onAsk={app.ask}
-            />
-          ) : (
-            <KnowledgeBase
-              lang={app.lang}
-              t={app.t}
-              data={app.kb}
-              error={app.kbError}
-              filter={app.kbFilter}
-              query={app.kbQuery}
-              page={app.kbPage}
-              onFilter={app.setKbFilter}
-              onQuery={app.setKbQuery}
-              onPage={app.setKbPage}
-            />
-          )}
-        </main>
-      </section>
+      <AppShell session={session} tabs={TABS} activeTab={tab} onTab={setTab}>
+        <Screen session={session} />
+      </AppShell>
 
-      {app.picker.open ? (
+      {session.picker.open ? (
         <ProjectPicker
-          t={app.t}
-          projects={app.projects}
-          current={app.current}
-          required={app.picker.required}
-          onClose={app.closePicker}
-          onConfirm={app.confirmProject}
+          t={session.t}
+          projects={session.projects}
+          current={session.current}
+          required={session.picker.required}
+          onClose={session.closePicker}
+          onConfirm={session.confirmProject}
         />
       ) : null}
     </>

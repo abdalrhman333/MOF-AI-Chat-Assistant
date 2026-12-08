@@ -1,14 +1,10 @@
 "use client";
 
-import { Icon } from "./Icon";
-import {
-  chipText,
-  directionOf,
-  showsGroundedLine,
-  uniqueCitations,
-} from "@/lib/display";
-import type { ChatMessage, Lang } from "@/lib/types";
-import type { TextKey } from "@/lib/i18n";
+import { Icon } from "@/shared/components/Icon";
+import { directionOf } from "@/shared/lib/display";
+import { chipText, showsGroundedLine, uniqueCitations } from "./lib/display";
+import type { ChatMessage, Lang } from "@/shared/lib/types";
+import type { TextKey } from "@/shared/lib/i18n";
 
 /**
  * One message.
