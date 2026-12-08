@@ -1274,7 +1274,7 @@
 
         <rect class="bx-a" x="24" y="20" width="240" height="58" rx="2"/>
         <text class="t" x="38" y="44">The browser</text>
-        <text class="s" x="38" y="64">one static file, no framework</text>
+        <text class="s" x="38" y="64">a React app, served by the API</text>
         <line class="ln" x1="264" y1="49" x2="352" y2="49" marker-end="url(#a12)"/>
         <text class="lbl" x="272" y="41">question text only</text>
 
@@ -1460,29 +1460,30 @@
           <tr><th>Tests for</th><th class="num">Tests</th><th>What they exercise</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mono">test_answering.py</td><td class="num">53</td><td>The system prompt, grounding, refusals and citation resolution, with the model stubbed</td></tr>
-          <tr><td class="mono">test_conversation.py</td><td class="num">46</td><td>History, its two bounds, and follow-up rewriting</td></tr>
+          <tr><td class="mono">test_answering.py</td><td class="num">59</td><td>The system prompt, grounding, refusals and citation resolution, with the model stubbed</td></tr>
+          <tr><td class="mono">test_conversation.py</td><td class="num">49</td><td>History, its two bounds, and follow-up rewriting</td></tr>
           <tr><td class="mono">test_session_gate.py</td><td class="num">42</td><td>Who may open what, refusals, hostile input, pooled connections, concurrency</td></tr>
           <tr><td class="mono">test_ocr.py</td><td class="num">40</td><td>The full extraction path with Azure stubbed — no paid calls — including transient retries</td></tr>
-          <tr><td class="mono">test_retrieval_eval.py</td><td class="num">39</td><td>The measurement itself — a wrong measuring tool is worse than none</td></tr>
-          <tr><td class="mono">test_observability.py</td><td class="num">39</td><td>Tracing — above all that it fails open, and never masks the caller's own exception</td></tr>
+          <tr><td class="mono">test_retrieval_eval.py</td><td class="num">46</td><td>The measurement itself — a wrong measuring tool is worse than none</td></tr>
+          <tr><td class="mono">test_observability.py</td><td class="num">48</td><td>Tracing — above all that it fails open, and never masks the caller's own exception</td></tr>
           <tr><td class="mono">test_scanner.py</td><td class="num">38</td><td>All five discovery outcomes against the real database schema</td></tr>
-          <tr><td class="mono">test_auth.py</td><td class="num">38</td><td>Password hashing, signed cookies, and what a failed sign-in must never reveal</td></tr>
-          <tr><td class="mono">test_continuity.py</td><td class="num">33</td><td>That a conversation survives a restart — and is re-authorised when it does</td></tr>
-          <tr><td class="mono">test_tasks.py</td><td class="num">28</td><td>The background tasks, the schedule, and stage sequencing</td></tr>
-          <tr><td class="mono">test_api.py</td><td class="num">27</td><td>The HTTP surface: status codes, and refusals that reveal nothing</td></tr>
+          <tr><td class="mono">test_auth.py</td><td class="num">71</td><td>Password hashing, signed cookies, and what a failed sign-in must never reveal</td></tr>
+          <tr><td class="mono">test_continuity.py</td><td class="num">35</td><td>That a conversation survives a restart — and is re-authorised when it does</td></tr>
+          <tr><td class="mono">test_tasks.py</td><td class="num">39</td><td>The background tasks, the schedule, and stage sequencing</td></tr>
+          <tr><td class="mono">test_api.py</td><td class="num">34</td><td>The HTTP surface: status codes, and refusals that reveal nothing</td></tr>
           <tr><td class="mono">test_chunker.py</td><td class="num">26</td><td>Cutting rules, including three real Document Intelligence samples</td></tr>
           <tr><td class="mono">test_indexer.py</td><td class="num">23</td><td>Embedding and indexing with both the API and Qdrant stubbed</td></tr>
           <tr><td class="mono">test_rls.py</td><td class="num">23</td><td>The database's own isolation rules, including future tables</td></tr>
-          <tr><td class="mono">test_redis_store.py</td><td class="num">22</td><td>The durable conversation store, and the gate it re-runs on every read</td></tr>
+          <tr><td class="mono">test_redis_store.py</td><td class="num">23</td><td>The durable conversation store, and the gate it re-runs on every read</td></tr>
           <tr><td class="mono">test_native_extract.py</td><td class="num">22</td><td>The local fallback reader for Office files</td></tr>
-          <tr><td class="mono">test_status.py</td><td class="num">15</td><td>Health judgements, including the two-store comparison</td></tr>
+          <tr><td class="mono">test_status.py</td><td class="num">21</td><td>Health judgements, including the two-store comparison</td></tr>
           <tr><td class="mono">test_classify.py</td><td class="num">15</td><td>Document typing, and its refusal to invent a label or guess unconfidently</td></tr>
           <tr><td class="mono">test_config.py</td><td class="num">15</td><td>Settings loading, and that the template documents every setting and no others</td></tr>
           <tr><td class="mono">test_router_eval.py</td><td class="num">12</td><td>The harness that scores the model's own routing</td></tr>
           <tr><td class="mono">test_locking.py</td><td class="num">12</td><td>The real Redis lock — expiry, ownership, contention</td></tr>
           <tr><td class="mono">test_ratelimit.py</td><td class="num">10</td><td>The cost guard, and that it fails open while every access rule fails closed</td></tr>
-          <tr><td class="mono">tests/frontend/ui.test.mjs</td><td class="num">25</td><td>The real page script against a small DOM: rate limits, session expiry, and that nothing from the server is ever inserted as markup</td></tr>
+          <tr><td class="mono">test_streaming.py</td><td class="num">152</td><td>The reader that pulls the answer out of a JSON document still arriving — fed the same document split at every possible offset</td></tr>
+          <tr><td class="mono">Application/frontend/tests/</td><td class="num">144</td><td>The React UI, in TypeScript: the display rules, the API client and its event reader, what the browser remembers, every screen, and the session flows end to end — sign-in, resuming a refresh, asking, switching project, signing out</td></tr>
         </tbody>
       </table>
     </div>

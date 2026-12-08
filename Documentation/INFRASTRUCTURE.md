@@ -70,8 +70,12 @@ Docker Desktop auto-start is on (§4.4). Two things worth knowing:
   to `"8000:8000"` deliberately.
 - **Code changes need a rebuild:** `docker compose up -d --build chat-api`
   for the app, `docker compose up -d --build pipeline-worker pipeline-beat`
-  for the pipeline. One Dockerfile builds two targets (`pipeline`, `app`) on
-  a shared base, so rebuilding one does not recreate the other.
+  for the pipeline. One Dockerfile builds two runnable targets (`pipeline`,
+  `app`) on a shared base, so rebuilding one does not recreate the other.
+  Since 2026-12-08 there is a third, non-runnable stage — **`ui`**, a
+  `node:22-slim` that builds the Next.js frontend and whose `out/` is
+  copied into the `app` image. **No Node reaches the running container**,
+  and a UI change needs the same `--build` as any other code change.
   ⚠️ Forgetting this is silent: the classify stage, added 2026-09-07, was
   skipped by every scheduled run until the pipeline image was rebuilt on
   2026-09-14.

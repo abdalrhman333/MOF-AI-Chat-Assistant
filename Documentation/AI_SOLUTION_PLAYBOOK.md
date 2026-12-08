@@ -23,9 +23,9 @@ Follow it as a starting point. Change anything you have a reason to change.
 | Document extraction | **Azure Document Intelligence** (`prebuilt-layout`) | Arabic, scans, tables → markdown |
 | Token counting | **tiktoken** | Budget the prompt before sending |
 | Tracing | **OpenTelemetry** → **Langfuse** + **Grafana** | Prompts and cost / timing |
-| Frontend | **Plain HTML + CSS + JavaScript** | Add a framework only past ~15 screens |
+| Frontend | **Plain HTML + CSS + JavaScript** | Add a framework only past ~15 screens. ⚠️ UC3 went to Next.js at 5 screens anyway, by request — it cost a build step, a lockfile and ~400 MB of `node_modules`, and bought component structure and typing. Worth it if a team will maintain it for years; not for a demo |
 | Containers | **Docker Compose** | Everything, including your own app |
-| Tests | **pytest** (+ `node --test` for UI) | |
+| Tests | **pytest** (+ `node --test`, or Vitest where the UI is React) | |
 
 **Skip these unless you have a specific need:**
 
@@ -77,7 +77,7 @@ project/
       retrieval.py          vector search
       answer.py             the system prompt
       db.py                 connection pool
-    frontend/index.html
+    frontend/              index.html, or a framework app built to static files
   evaluation/
     questions.json          tagged test questions
     retrieval_eval.py       scoring

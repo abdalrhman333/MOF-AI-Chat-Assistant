@@ -54,7 +54,7 @@ privileges** — the one that faces users has the least access:
 |---|---|---|
 | `pipeline/` | Builds the knowledge base | `spm_admin` — needs every project |
 | `evaluation/` | Measures retrieval and routing quality | read-only |
-| `Application/` | Serves the assistant | `spm_app` — SELECT-only, one project per transaction |
+| `Application/` | Serves the assistant — `backend/` the API, `frontend/` a Next.js app in TypeScript, statically exported and served from the same origin | `spm_app` — SELECT-only, one project per transaction |
 | `observability/` | One OpenTelemetry instrumentation → Grafana *and* Langfuse | none |
 
 ## Running it
@@ -84,7 +84,7 @@ application code: `docker compose up -d --build chat-api`.
 
 ## What a clone does not include
 
-Four things, by design. [`Documentation/MIGRATION.md`](Documentation/MIGRATION.md)
+Five things, by design. [`Documentation/MIGRATION.md`](Documentation/MIGRATION.md)
 explains how to move each one.
 
 - **`infra/.env`** — every password and key. Start from `infra/.env.example`
@@ -94,6 +94,10 @@ explains how to move each one.
   system face without it
 - **The OCR cache** — rebuilding it re-bills Azure Document Intelligence
   (~$1.50 for the corpus)
+- **The built UI** — `Application/frontend/out/`, and the `node_modules`
+  behind it. Both rebuild from the committed lockfile; the `chat-api` image
+  does it for you in its own stage, so this only matters if you run the API
+  outside Docker
 
 ## Documentation
 
