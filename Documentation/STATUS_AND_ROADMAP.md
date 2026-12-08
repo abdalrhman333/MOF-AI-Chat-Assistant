@@ -541,11 +541,16 @@ What it walks into, flagged in advance:
 correcting three times when it was inferred instead.)*
 
 That one command covers the **frontend** too: `test_frontend.py` shells out
-to `node --test` for the 101 JavaScript tests in `tests/frontend/`. They
-stay JavaScript because the thing under test is — testing the real page
-script through a Python approximation would be testing the approximation —
-and they **skip rather than fail** where node is absent, since nothing else
-in the project needs it.
+to `npm run test` for the **144 Vitest tests** in
+`Application/frontend/tests/`. They stay JavaScript because the thing under
+test is — testing React components through a Python approximation would be
+testing the approximation — and they **skip rather than fail** where npm or
+`node_modules` is absent, since nothing else in the project needs either.
+
+⚠️ **The suite lives beside the app, not in `tests/`** (since §32). That is
+module resolution, not taste: a React test imports `react`, node finds it
+by walking up from the test file, and a test two directories above
+`node_modules` cannot find it.
 
 `test_rls.py` and `test_session_gate.py` are the only files that connect as
 **`spm_app`**. Every other file uses `spm_admin`, which bypasses row-level
@@ -799,6 +804,110 @@ What is real, and belongs to the chat backend: Arabic scores ~0.40 against
 English's ~0.60, and the correct chunk often ranks 2nd–3rd rather than 1st.
 That is **ranking**, not retrieval — the answer is in the results every
 time.
+
+---
+
+## 32. The frontend becomes a React (Next.js) app (2026-12-08)
+
+**Tests: 1,025 Python** (1,023 + 2), plus **144 JavaScript** (was 101).
+**Mutations: 12 of 12 caught.** Verified live in a browser end to end.
+
+The single-file UI is gone. `Application/frontend/` is now a Next.js app in
+TypeScript, **statically exported** and served by the same FastAPI process
+on the same origin.
+
+⚠️ **This was asked for, against the recommendation recorded here.** The
+advice was to keep the single file for this build and let MOF's production
+team choose their own stack at handover, because the backend is already a
+headless API and nothing in the acceptance criteria needed React. The user
+heard that and asked for the conversion anyway, which is their call. What
+follows is what it cost and what it changed, so the trade is on the record
+rather than in a conversation.
+
+### 32a. Static export, not a Node server
+
+`output: "export"` emits HTML, CSS and JS into `out/`; `app.py` serves
+`index.html` at `/` and mounts `/_next` beside the existing `/assets`.
+
+**One origin was the deciding constraint.** The session cookie is
+HMAC-signed and same-origin by design, so running Next as its own service
+would have meant CORS and a relaxed `SameSite` on the one boundary AC09
+rests on. A static export keeps the cookie story exactly as it was, keeps
+`docker compose up -d` as the only command anybody needs, and gives up
+only the server features — route handlers, middleware, server-side
+fetching — that were never going to be used against a Python backend.
+
+The cost is a **build step**, which this project did not have before:
+
+```bash
+npm --prefix Application/frontend ci
+npm --prefix Application/frontend run build
+```
+
+The image runs it in a `node:22-slim` stage and copies `out/` into the
+Python image, so **a container is always built and no Node reaches the
+runtime image**. A checkout driven by hand is not, which is why `/` now
+answers 404 with the command to run rather than with a filename.
+`test_package_boundaries.py` pins both: the app target is still
+`FROM base`, and the export is copied from the `ui` stage.
+
+⚠️ **Next's telemetry is disabled** — in the Dockerfile and on this
+machine. It is on by default and makes an outbound call with anonymous
+build data; a ministry build should not do that unasked.
+
+### 32b. What the tests lost, and what replaced it
+
+The old suite read the real `index.html`, ran its `<script>` in a `vm`, and
+drove it through a hand-written DOM whose `getElementById` **threw** for an
+unknown id — so a `$("chps")` typo failed a test instead of silently
+breaking a button in the browser. **That property does not survive the
+move**, and saying so plainly matters more than the new count being higher.
+
+Two things replace it: **TypeScript**, where a misspelled prop is a compile
+error, and **Testing Library** queries, which fail when the thing a user
+would look for is not on screen. 144 tests across six files — the pure
+display rules, the API client and its SSE reader, browser storage, the
+components, and the session flows end to end through the real page.
+
+### 32c. Two defects found on the way
+
+- **`formatDate` could not survive an invalid date.** It wrapped `Intl` in
+  a `try` whose fallback called `toISOString()` — which throws on an
+  invalid date for the same reason `Intl` does, so the guard could not
+  catch the one case it existed for. Inherited from the single-file build,
+  where callers happened to check first. It now returns a dash.
+- **`test_the_pipeline_image_copies_only_the_pipeline` was reading the
+  wrong stage.** It split the Dockerfile between two known headers, so the
+  new `ui` stage landed inside the pipeline's section and the frontend's
+  COPY lines were attributed to the pipeline image. The rule was never
+  broken; the test's way of checking it was. It parses stages properly now.
+
+### 32d. Everything that was true of the old page is still true
+
+Verified in a browser, not asserted: sign-in, the un-dismissable picker
+with nothing pre-selected, the bilingual welcome in one bubble with its
+per-paragraph direction, a streamed English answer with de-duplicated
+source chips and model-written follow-ups, the knowledge base with its
+counts, Arabic document types and pager, and a refresh resuming the same
+project, conversation **and screen**.
+
+The stylesheet was **copied, not rewritten**. Two of its rules exist only
+because of defects found in a browser — `unicode-bidi: plaintext` on a
+bubble, and the user menu anchored at `inset-inline-end` — and retyping it
+would have re-introduced exactly those.
+
+### 32e. What is worse than before
+
+Said plainly rather than left for someone to discover:
+
+- **A build step exists.** `docker compose up -d --build chat-api` now
+  takes about a minute longer, and a hand-run checkout needs `npm ci` first.
+- **`node_modules` is ~400 MB on disk**, where the whole UI used to be one
+  73 KB file.
+- **The dependency count went from zero to a lockfile.** A UI that had no
+  supply chain now has one, and it will need updating.
+- **`out/` is gitignored**, so a fresh clone cannot serve the UI until it
+  builds. `MIGRATION.md`'s list of what git does not carry grew by one.
 
 ---
 

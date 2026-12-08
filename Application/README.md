@@ -40,9 +40,22 @@ Application/
                      Conversation.ask, under the same owner check and the
                      same rate limit. The streamed one runs it on a worker
                      thread and relays Server-Sent Events
-  frontend/
-    index.html      the whole UI: chat, switcher, KB page, RTL
+  frontend/         the whole UI: a Next.js app in TypeScript, statically
+                    exported and served by this process on the same origin
+    app/            page.tsx (the one page), layout.tsx, globals.css —
+                    the MOF stylesheet, carried over unchanged
+    components/     SignIn, Sidebar, TopBar, Chat, MessageBubble,
+                    KnowledgeBase, ProjectPicker
+    lib/            api.ts (fetch + the SSE reader), storage.ts (the saved
+                    session and recents), display.ts (pure display rules),
+                    i18n.ts (bilingual chrome), useEnjaz.ts (session state)
+    tests/          144 Vitest tests
+    out/            the build output this process serves — gitignored
 ```
+
+⚠️ **The UI has a build step.** `npm --prefix Application/frontend ci`
+then `npm run build`; the `chat-api` image does it in its own node stage,
+so a container is always current and a hand-run checkout is not.
 
 ## What is built today
 

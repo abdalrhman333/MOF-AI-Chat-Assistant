@@ -794,14 +794,20 @@ real Compose file and Dockerfile.
 ### 4.15 The interface renders decisions; it never makes them
 
 The UI follows the MOF design screens (DIN Next LT Arabic, `#005459`, the
-ministry logo) in one static file with no build step. The principles that
-survived the redesign matter more than its look:
+ministry logo). It was one static file with no build step until 2026-12-08
+and is now a **Next.js app in TypeScript, statically exported** and served
+by the API process from the same origin (§32) — a static export rather than
+a Node service precisely so the signed session cookie stays same-origin and
+CORS never enters the picture. The principles that survived both the
+redesign and the rewrite matter more than the look:
 
 - **Identity is the server's.** No request carries a username; a signed,
   HttpOnly cookie does.
 - **Server text is text.** Every answer, citation and file name is inserted
-  as text, never markup, and a test checks that `innerHTML` only ever
-  receives a constant. Icons are CSS masks so no markup is built at runtime.
+  as text, never markup. This used to be a discipline guarded by a test
+  that `innerHTML` only ever received a constant; under React it is
+  structural — the app contains no `innerHTML` at all, and content cannot
+  become markup by accident. Icons remain CSS masks.
 - **Nothing on screen is invented.** The design shows counts on unbuilt
   agents and a notification dot; with no data behind them they are omitted,
   and the agents are marked "قريباً". A failed document shows its status but

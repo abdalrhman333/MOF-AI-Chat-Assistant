@@ -5,10 +5,11 @@ file first.** It tells you what this project is, which documents to read in
 what order, and how to verify the real state of the system before changing
 anything.
 
-**Last verified:** 2026-11-08 — the whole stack re-verified live after the
-registers landed: 14 containers, 22 migrations applied (0 pending, 0
-drifted), 9 projects, 749 vectors in 10 collections, the four registers
-seeded, `/health` answering, **1,023 Python tests + 101 JavaScript passing**.
+**Last verified:** 2026-12-08 — the whole stack re-verified live after the
+frontend moved to React: 14 containers, 22 migrations applied (0 pending, 0
+drifted), 10 projects, 749 vectors in 10 collections, the four registers
+seeded, `/health` answering, **1,025 Python tests + 144 JavaScript passing**,
+and a signed-in session driven end to end in a browser.
 Earlier state, still accurate — infra, full SPM schema (22 migrations,
 row-level security enabled), complete mock corpus, and **the entire
 ingestion pipeline built and run over all 58 documents**: discovery → OCR →
@@ -50,14 +51,28 @@ with `docker compose up -d --build chat-api`; its log is
 `docker logs -f mof-chat-api`. ⚠️ Docker Desktop auto-start is currently
 **off**, so after a reboot open Docker Desktop first.
 
-⚠️ **The repository has no git remote** (checked 2026-11-08). The whole
-build is one directory on one disk, with no clone and no backup. Pushing to
-a private remote is the first step of `MIGRATION.md` for that reason, and
-worth doing whether or not anything moves.
+✅ **The repository is pushed** — `github.com/abdalrhman333/MOF-AI-Chat-Assistant`,
+private, branch `main` (§28). It is private and deliberately without the
+document corpus: `TEST-PROJECT` holds 13 real client and ministry
+documents, and a commit of those cannot be taken back. Push after each
+piece of work — the backup is only as current as the last push.
 
 That single `pytest` covers the frontend too: `tests/test_frontend.py`
-shells out to `node --test` for the 101 JavaScript tests in
-`tests/frontend/`, and **skips rather than fails** where node is absent.
+shells out to `npm run test` for the 144 Vitest tests in
+`Application/frontend/tests/`, and **skips rather than fails** where npm or
+`node_modules` is absent.
+
+⚠️ **The UI has a build step** (since §32). It is a Next.js app, statically
+exported and served by the API process:
+
+```bash
+npm --prefix Application/frontend ci        # once
+npm --prefix Application/frontend run build # after any UI change
+```
+
+The `chat-api` image builds it in its own `node:22-slim` stage, so a
+container is always current; a checkout driven by hand is not, and `/`
+answers 404 with that command until it is built.
 Sign in with any seeded address (e.g. `noura.alharbi@enjaz.gov.sa`) and
 the demo password from `INFRASTRUCTURE.md` §276.
 
@@ -347,14 +362,16 @@ processes, and the one that faces users has the least access.
 |---|---|---|
 | `pipeline/` | **Builds** the knowledge base — `config.py` (all settings), `chunker.py`, `db.py`, `scanner.py` (Stage 0), `ocr.py` + `native_extract.py` (Stage 1), `indexer.py` (Stages 2+3), plus `locking.py`, `tasks.py`, `status.py` to run it unattended | `spm_admin` — needs every project |
 | `evaluation/` | **Judges** it — the tagged question set, scoring, recorded baseline, `latency_bench.py` for AC08 | read-only |
-| `Application/` | **Serves** it — `backend/api/` (FastAPI, sign-in, **the identity boundary**), `backend/answer.py` (**the system prompt — the whole router**), `backend/conversation.py` (the entry point), `backend/session.py` (the AC09 gate), `backend/db.py` (pool + scope), `backend/retrieval.py`, `backend/spm.py`, **`backend/registers.py`** (the four registers — risks, issues, change requests, deliverables — read as rows, never embedded), `backend/messages.py`, `backend/clients.py` (the AC08 client cache), **`backend/streaming.py`** (reads the answer out of the JSON while it is still arriving - a preview, never the authority), `frontend/index.html` (the UI) | `spm_app` — SELECT-only, one project per transaction |
+| `Application/` | **Serves** it — `backend/api/` (FastAPI, sign-in, **the identity boundary**), `backend/answer.py` (**the system prompt — the whole router**), `backend/conversation.py` (the entry point), `backend/session.py` (the AC09 gate), `backend/db.py` (pool + scope), `backend/retrieval.py`, `backend/spm.py`, **`backend/registers.py`** (the four registers — risks, issues, change requests, deliverables — read as rows, never embedded), `backend/messages.py`, `backend/clients.py` (the AC08 client cache), **`backend/streaming.py`** (reads the answer out of the JSON while it is still arriving - a preview, never the authority), `frontend/` (the UI — a Next.js app in TypeScript: `app/` the page and the ported MOF stylesheet, `components/` the screens, `lib/` the API client, the SSE reader, browser storage and `useEnjaz.ts` which holds the whole session state, `tests/` the 144 Vitest tests) | `spm_app` — SELECT-only, one project per transaction |
 | `observability/` | **Watches** them — one OpenTelemetry instrumentation, exported to Grafana *and* Langfuse. Belongs to none of the three, which is why it is its own package | none |
 
 **The pipeline runs as a containerised Celery worker** —
 `mof-pipeline-worker` and `mof-pipeline-beat`.
 
-**The HTTP layer and the UI exist** (`backend/api/`, `frontend/index.html`,
-§20). One process serves both, on the same origin.
+**The HTTP layer and the UI exist** (`backend/api/`, `frontend/` — a
+Next.js app, §20 and §32). One process serves both, on the same origin:
+that is what keeps the signed session cookie same-origin and CORS out of
+the picture.
 
 ⚠️ **`api/identity.py`, `api/credentials.py` and `api/cookies.py` are the
 second most security-sensitive files here, after `session.py`.** The gate

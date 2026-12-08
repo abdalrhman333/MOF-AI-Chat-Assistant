@@ -44,3 +44,12 @@ Documentation/diagrams/*.html
 # Word's lock file, created while a .docx is open and deleted on close.
 # Committing one is harmless but confusing: it looks like a document.
 ~$*
+
+# The Next.js frontend: dependencies and build output. The export is built
+# by the Docker image (and by `npm run build` for a local run), so a built
+# copy in git would be a second source of truth that silently goes stale.
+Application/frontend/node_modules/
+Application/frontend/.next/
+Application/frontend/out/
+Application/frontend/next-env.d.ts
+Application/frontend/tsconfig.tsbuildinfo

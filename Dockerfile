@@ -71,7 +71,30 @@ USER enjaz
 CMD ["celery", "-A", "pipeline.tasks", "worker", "--loglevel=info", "--concurrency=2"]
 
 # ---------------------------------------------------------------------------
-# app — the chat API and the single-file frontend it serves
+# ui — the Next.js frontend, built to static files
+# ---------------------------------------------------------------------------
+# A stage of its own so node never reaches the runtime image: the app serves
+# the export with FastAPI, so there is nothing for a Node process to do once
+# the build is over. The runtime image is still python:slim.
+#
+# ⚠️ Telemetry is off. Next phones home with anonymous build data by
+# default, and a ministry build should not make an outbound call nobody
+# asked for — least of all from a container built on an isolated machine.
+FROM node:22-slim AS ui
+
+WORKDIR /ui
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    CI=1
+
+# The lockfile alone first, so a code change does not re-resolve the tree.
+COPY Application/frontend/package.json Application/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY Application/frontend/ ./
+RUN npm run build
+
+# ---------------------------------------------------------------------------
+# app — the chat API and the frontend it serves
 # ---------------------------------------------------------------------------
 FROM base AS app
 
@@ -80,6 +103,12 @@ FROM base AS app
 COPY pipeline/ ./pipeline/
 COPY observability/ ./observability/
 COPY Application/ ./Application/
+
+# The built UI, from the stage above. It lands where app.py looks for it —
+# Application/frontend/out — and replaces whatever a local `npm run build`
+# may have left in the build context, so the image never ships a stale
+# export from somebody's working copy.
+COPY --from=ui /ui/out/ ./Application/frontend/out/
 
 # ⚠️ Application/frontend/assets/fonts/ holds a licensed font that is
 # gitignored but NOT dockerignored: it is copied from the local checkout

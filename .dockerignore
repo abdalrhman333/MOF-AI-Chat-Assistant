@@ -22,3 +22,12 @@ tests/
 mock-data/
 Tools ACC/
 *.md
+
+# The frontend's dependency tree and build output. node_modules is hundreds
+# of megabytes and would be uploaded to the daemon twice — once for the ui
+# stage, which installs its own from the lockfile, and again with
+# Application/ for the app stage. The export is built inside the image, so
+# a local out/ must not shadow it either.
+Application/frontend/node_modules/
+Application/frontend/.next/
+Application/frontend/out/

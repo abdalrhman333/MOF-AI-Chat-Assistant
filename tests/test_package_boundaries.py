@@ -74,16 +74,50 @@ def test_no_pipeline_module_imports_the_evaluation_harness(path):
     assert not offenders
 
 
+def dockerfile_stages():
+    """Every `FROM … AS <name>` stage, mapped to the lines it owns.
+
+    ⚠️ Parsed properly rather than split on the two stage headers this test
+    used to know about. That shortcut read everything between
+    `FROM base AS pipeline` and `FROM base AS app` as the pipeline's, so
+    adding the `ui` stage between them in 2026-12 attributed the frontend's
+    COPY lines to the pipeline image and failed this test for a reason that
+    was not true. A stage list cannot be wrong that way.
+    """
+    stages: dict[str, list[str]] = {}
+    current: list[str] | None = None
+    for line in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped.startswith("FROM ") and " AS " in stripped:
+            current = stages.setdefault(stripped.rsplit(" AS ", 1)[1].strip(), [])
+            continue
+        if current is not None:
+            current.append(stripped)
+    return stages
+
+
 def test_the_pipeline_image_copies_only_the_pipeline():
     """The claim the tests above rest on. If the Dockerfile ever starts
     copying `Application/` into the pipeline target, these tests are
     enforcing a rule that no longer exists and should be revisited
     deliberately rather than left passing by accident."""
-    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-    target = text.split("FROM base AS pipeline")[1].split("FROM base AS app")[0]
-    copied = [line.strip() for line in target.splitlines()
-              if line.strip().startswith("COPY")]
+    stages = dockerfile_stages()
+    assert "pipeline" in stages, sorted(stages)
+    copied = [line for line in stages["pipeline"] if line.startswith("COPY")]
     assert copied == ["COPY pipeline/ ./pipeline/"], copied
+
+
+def test_the_frontend_build_stage_ships_no_node_to_the_runtime_image():
+    """The UI is built by a node stage and served by FastAPI, so the image
+    that actually runs must stay a Python one. A `FROM node…` as the app
+    target would put a Node runtime, and its whole dependency tree, into
+    the container that faces users for no reason at all."""
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    app_header = [line for line in text.splitlines()
+                  if line.strip().startswith("FROM ") and line.strip().endswith(" AS app")]
+    assert app_header == ["FROM base AS app"], app_header
+    # The built export is copied in from the ui stage, not rebuilt here.
+    assert "COPY --from=ui /ui/out/ ./Application/frontend/out/" in text
 
 
 def test_build_llm_lives_in_the_pipeline_package():

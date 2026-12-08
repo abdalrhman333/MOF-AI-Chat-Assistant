@@ -237,9 +237,16 @@ def _conversation_or_denied(token: str, who: identity_module.Identity):
 # Routes
 # ---------------------------------------------------------------------------
 
-FRONTEND = (pathlib.Path(__file__).resolve().parents[2] / "frontend"
-            / "index.html")
-ASSETS = FRONTEND.parent / "assets"
+FRONTEND_DIR = pathlib.Path(__file__).resolve().parents[2] / "frontend"
+# The Next.js static export. `next build` with output: "export" writes
+# index.html plus a /_next tree of hashed CSS and JS; this process serves
+# both, so the page and the API stay on ONE origin. That is not a
+# convenience: the session cookie is HMAC-signed and same-origin, and a
+# second origin would mean CORS and a relaxed SameSite on the one boundary
+# the project's isolation guarantee rests on.
+EXPORT = FRONTEND_DIR / "out"
+FRONTEND = EXPORT / "index.html"
+ASSETS = FRONTEND_DIR / "assets"
 
 # The logo and the brand font. Static and public — nothing here depends on
 # who is signed in, and StaticFiles refuses any path outside the directory.
@@ -253,19 +260,34 @@ mimetypes.add_type("image/svg+xml", ".svg")
 app.mount("/assets", StaticFiles(directory=ASSETS, check_dir=False),
           name="assets")
 
+# The export's own bundles. Every file under here is content-hashed by the
+# build, so it is immutable and safe to cache hard; `check_dir=False` for the
+# same reason as the fonts — a checkout that has not been built yet must
+# still start, and say so at "/" rather than refuse to boot.
+app.mount("/_next", StaticFiles(directory=EXPORT / "_next", check_dir=False),
+          name="next-static")
+
 
 @app.get("/", include_in_schema=False)
 def ui():
     """Serve the chat UI from the API process.
 
     One thing to run, and same-origin so the browser needs no CORS grant
-    and no separate dev server. The page is a single static file with no
-    build step — see its own comment for why.
+    and no separate dev server.
+
+    ⚠️ Unlike the single-file build this replaced, the UI now has a build
+    step: `npm --prefix Application/frontend ci && npm --prefix
+    Application/frontend run build`. The Docker image runs it in its own
+    stage, so a container is always built; a checkout driven by hand is not,
+    which is why the 404 below names the command instead of the file.
     """
     if not FRONTEND.is_file():
-        return JSONResponse(status_code=404,
-                            content={"error": "no_ui",
-                                     "detail": "frontend/index.html is missing"})
+        return JSONResponse(
+            status_code=404,
+            content={"error": "no_ui",
+                     "detail": "the UI is not built — run "
+                               "`npm --prefix Application/frontend ci` then "
+                               "`npm --prefix Application/frontend run build`"})
     return FileResponse(FRONTEND, media_type="text/html")
 
 

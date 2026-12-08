@@ -117,7 +117,8 @@ explains how to move each one.
 ```
 
 That one command covers the frontend too — `test_frontend.py` shells out to
-`node --test`, and **skips rather than fails** where node is absent.
+`npm run test` for the Vitest suite in `Application/frontend/tests/`, and
+**skips rather than fails** where npm or `node_modules` is absent.
 
 Everything that costs money is stubbed, so the full ingestion and answering
 paths are tested without a single paid call. Changes are checked by

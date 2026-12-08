@@ -24,6 +24,8 @@ Desktop itself.
 | `infra/.env` | inside the repo, gitignored | small | **Yes, by hand.** 78 settings including every secret |
 | The document corpus | `D:\MOF_DataSample` | 9.6 MB, 58 files | **Yes.** Not in git, not regenerable. See §4 |
 | Brand fonts | `Application/frontend/assets/fonts/*.ttf` | 3 files | **Yes.** Licensed, gitignored |
+| The built UI | `Application/frontend/out/` | ~1 MB | **No — rebuild it.** `npm --prefix Application/frontend ci && npm --prefix Application/frontend run build`, or just build the `chat-api` image, which does it in its own stage. Gitignored because a committed build is a second source of truth that goes stale silently (§32) |
+| Frontend dependencies | `Application/frontend/node_modules/` | ~400 MB | **No.** `npm ci` restores them exactly from the committed lockfile |
 | Container data | `D:\MOF_Installations\volumes` | 4.4 GB | Optional. See §5 |
 | Langfuse ClickHouse | 2 named volumes in Docker's own disk | 4.1 GB | Optional — trace history only |
 | DBeaver portable | `D:\MOF_Installations\tools` | 202 MB | No. Reinstall if wanted |
