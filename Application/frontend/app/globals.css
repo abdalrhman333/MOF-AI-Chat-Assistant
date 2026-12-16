@@ -25,6 +25,7 @@
 @import "../shared/components/styles/signin.css";
 @import "../shared/components/styles/shell.css";
 @import "../shared/components/styles/picker.css";
+@import "../shared/components/styles/states.css";
 
 /* ---- use cases: each one owns its own screens ---- */
 @import "../usecases/assistant/styles/chat.css";

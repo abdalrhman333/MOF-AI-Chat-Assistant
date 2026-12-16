@@ -18,3 +18,12 @@
   .searchbox input { width: 100%; border: 1px solid var(--line); border-radius: 10px;
                      padding: 10px 14px; padding-inline-start: 40px; background: var(--panel); }
   .searchbox input:focus { outline: none; border-color: var(--brand); }
+
+  /* The one complaint under one input. Red text, not a red box: the box
+     (.alert) is for a whole form failing. Written by shared/lib/validate.ts,
+     and always translated. */
+  .fielderror { margin: 6px 0 0; font-size: 12px; font-weight: 500; color: var(--bad); }
+  /* The input while its value is wrong. Colour is never the only signal --
+     the line above says what is wrong, in words. */
+  input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="true"] {
+    border-color: var(--bad); }

@@ -47,6 +47,7 @@ from Application.backend.api import credentials
 from Application.backend.api import identity as identity_module
 from Application.backend.api import ratelimit
 from Application.backend.api import schemas
+from Application.backend.api import security
 from Application.backend.api.store import build_store
 from Application.backend.conversation import Reply
 from Application.backend.errors import AccessDenied, AccessError, BackendUnavailable
@@ -150,6 +151,42 @@ async def trace_request(request: Request, call_next):
         if response.status_code >= 500:
             tracing.mark_failed(current, f"HTTP {response.status_code}")
         return response
+
+
+# Read once from the built export, not per request: the file does not change
+# while the process runs, and hashing it on every response would put a disk
+# read in front of every API call. A restart picks up a new build.
+_SCRIPT_HASHES: tuple[str, ...] | None = None
+
+
+def script_hashes() -> tuple[str, ...]:
+    """The inline scripts of the page we serve, named for the policy."""
+    global _SCRIPT_HASHES
+    if _SCRIPT_HASHES is None:
+        _SCRIPT_HASHES = security.inline_script_hashes(FRONTEND)
+        log.info("content security policy: %d inline script hash(es)",
+                 len(_SCRIPT_HASHES))
+    return _SCRIPT_HASHES
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Attach the browser-side protections to every response.
+
+    Outside any route, so a response added later cannot forget them -- and
+    so an error response, which is the one a developer never remembers,
+    carries them too. See `security.py` for what each header stops.
+    """
+    response = await call_next(request)
+    headers = security.headers_for(
+        request.url.path,
+        secure=security.is_secure(request.url.scheme,
+                                  request.headers.get("x-forwarded-proto")),
+        script_hashes=script_hashes())
+    for name, value in headers.items():
+        # setdefault: a route that deliberately set its own stays in charge.
+        response.headers.setdefault(name, value)
+    return response
 
 
 def _build_limiter():

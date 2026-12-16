@@ -27,6 +27,11 @@ app/
       page.tsx      sign in -> choose a project -> show the open tab
       globals.css   NOT a stylesheet. Just a list of the stylesheets to load,
                     in order. Add your own at the end of this list.
+      error.tsx     the safety net. If any screen throws an error nobody
+                    caught, the user sees this instead of a blank page.
+      global-error.tsx  the net under the net, for when layout.tsx itself
+                    is what failed. It carries its own <html> and styles
+                    because there is no layout left to supply them.
 
 shared/                 <<< COMMON TO EVERY USE CASE. CHANGES AFFECT EVERYONE.
     theme/
@@ -47,7 +52,11 @@ shared/                 <<< COMMON TO EVERY USE CASE. CHANGES AFFECT EVERYONE.
       LanguageToggle.tsx AR / EN switch
       Icon.tsx        every icon available to you, by name
       ComingSoon.tsx  the placeholder screen for a tab that is not built yet
-      styles/         CSS for the components above (shell, sign-in, picker)
+      States.tsx      <Loading>, <Empty> and <ErrorState>. USE THESE rather
+                      than writing your own, so every tab waits and fails
+                      the same way, in both languages.
+      styles/         CSS for the components above (shell, sign-in, picker,
+                      states)
     lib/
       session.ts      who is signed in, which project the session is locked
                       to, the language. Your tab is handed this.
@@ -56,6 +65,15 @@ shared/                 <<< COMMON TO EVERY USE CASE. CHANGES AFFECT EVERYONE.
       i18n.ts         Arabic and English text for the shared parts
       display.ts      shared helpers: dates, project names, text direction
       types.ts        shared data shapes
+      validate.ts     form checks (required, a valid address). The message
+                      comes out in the reader's language. The SERVER checks
+                      the same values again -- this only saves a pointless
+                      request.
+      failure.ts      what a failed request means. One place decides that a
+                      403 while signed in is a lost session, because this
+                      API answers 403 for "no session" and "not your
+                      project" alike -- on purpose, so a client cannot tell
+                      them apart. There is no 401 to look for.
 
 assets/
     logo.svg          the ministry logo
@@ -225,3 +243,13 @@ Five steps. Only step 2 touches a shared file, and only to add one entry.
     right-to-left in Arabic.
   - Always scope your data to session.current - the project the session is
     locked to.
+  - Use <Loading>, <Empty> and <ErrorState> from shared/components/States.tsx
+    instead of writing your own. A blank white area while something loads
+    reads as "there is nothing here".
+  - Handle a failed request with isSessionLoss() from shared/lib/failure.ts.
+    Do not write `error.status === 403` in your own code: that decision is
+    made in one place, and four copies of it was the bug it replaced.
+  - Check what you build at 390px wide as well. The shell already works
+    there; your own screen is yours to check.
+  - Nothing in this folder is a security control. The browser can be told
+    anything. Every rule that matters is enforced again by the API.

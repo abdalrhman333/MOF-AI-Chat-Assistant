@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/shared/components/Icon";
+import { ErrorState, Loading } from "@/shared/components/States";
 import { formatDate } from "@/shared/lib/display";
 import {
   countByStatus,
@@ -67,11 +68,21 @@ export function KnowledgeBase({
   if (error) {
     return (
       <div className="pane" id="kbView">
-        <div className="msg error">{error}</div>
+        {/* No retry button: the sub-link that opened this screen reloads
+            it, and a 403 here has already ended the session. */}
+        <ErrorState t={t} message={error} />
       </div>
     );
   }
-  if (!data) return <div className="pane" id="kbView" />;
+  // Was a blank white pane while the documents were on their way, which
+  // reads as "this project has nothing" rather than "wait".
+  if (!data) {
+    return (
+      <div className="pane" id="kbView">
+        <Loading t={t} />
+      </div>
+    );
+  }
 
   const counts = countByStatus(data.documents);
   const rows = filterDocuments(lang, data.documents, filter, query);

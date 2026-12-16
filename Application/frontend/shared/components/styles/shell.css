@@ -78,7 +78,37 @@
   .iconbtn .ic { width: 21px; height: 21px; }
   .vsep { width: 1px; align-self: stretch; background: var(--line); margin: 6px 0; }
 
+  /* ---------- narrow screens ----------
+     Found by opening the real page at 390px: the sidebar simply stacked on
+     top, so a phone had to scroll past the logo, the project button and
+     five tabs before reaching the first message. Below 900px the sidebar
+     becomes a compact strip and the tabs a single swipeable row. No
+     JavaScript and no hamburger: every control stays on screen, which is
+     also one less thing for a screen reader to open. */
   @media (max-width: 900px) {
-    #app { grid-template-columns: 1fr; }
-    aside { border: 0; border-bottom: 1px solid var(--line); }
+    #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { border: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+    .side-brand { padding: 10px 12px; border-bottom: 0; }
+    .side-brand img { width: 92px; }
+    /* The platform name and the two section labels are the first things to
+       go: the top bar already names what you are looking at. */
+    .side-title, .side-label { display: none; }
+    .projectbtn { margin: 0 12px 10px; width: calc(100% - 24px); }
+    nav { flex-direction: row; align-items: center; gap: 8px;
+          overflow-x: auto; padding: 0 10px 10px; }
+    nav a { white-space: nowrap; padding: 9px 12px; }
+    /* The bar down the inside edge marks the open tab in a column; in a row
+       it points at nothing. The filled icon still says which one is open. */
+    nav a.agent.active::after { display: none; }
+    nav a.sub { padding-inline-start: 12px; }
+  }
+
+  @media (max-width: 600px) {
+    .topbar { min-height: 56px; padding: 8px 14px; gap: 10px; }
+    .topbar h2 { font-size: 16px; }
+    .topbar .meta { font-size: 12px; }
+    /* The avatar stays; the name and role beside it are what push the
+       title off a 390px screen. */
+    .userbox b, .userbox span, .vsep { display: none; }
+    .avatar { width: 34px; height: 34px; font-size: 13px; }
   }

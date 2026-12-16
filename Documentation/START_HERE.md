@@ -8,7 +8,7 @@ anything.
 **Last verified:** 2026-12-08 — the whole stack re-verified live after the
 frontend moved to React: 14 containers, 22 migrations applied (0 pending, 0
 drifted), 10 projects, 749 vectors in 10 collections, the four registers
-seeded, `/health` answering, **1,025 Python tests + 145 JavaScript passing**,
+seeded, `/health` answering, **1,036 Python tests + 157 JavaScript passing**,
 and a signed-in session driven end to end in a browser.
 Earlier state, still accurate — infra, full SPM schema (22 migrations,
 row-level security enabled), complete mock corpus, and **the entire
@@ -58,7 +58,7 @@ documents, and a commit of those cannot be taken back. Push after each
 piece of work — the backup is only as current as the last push.
 
 That single `pytest` covers the frontend too: `tests/test_frontend.py`
-shells out to `npm run test` for the 145 Vitest tests in
+shells out to `npm run test` for the 157 Vitest tests in
 `Application/frontend/tests/`, and **skips rather than fails** where npm or
 `node_modules` is absent.
 
@@ -362,7 +362,7 @@ processes, and the one that faces users has the least access.
 |---|---|---|
 | `pipeline/` | **Builds** the knowledge base — `config.py` (all settings), `chunker.py`, `db.py`, `scanner.py` (Stage 0), `ocr.py` + `native_extract.py` (Stage 1), `indexer.py` (Stages 2+3), plus `locking.py`, `tasks.py`, `status.py` to run it unattended | `spm_admin` — needs every project |
 | `evaluation/` | **Judges** it — the tagged question set, scoring, recorded baseline, `latency_bench.py` for AC08 | read-only |
-| `Application/` | **Serves** it — `backend/api/` (FastAPI, sign-in, **the identity boundary**), `backend/answer.py` (**the system prompt — the whole router**), `backend/conversation.py` (the entry point), `backend/session.py` (the AC09 gate), `backend/db.py` (pool + scope), `backend/retrieval.py`, `backend/spm.py`, **`backend/registers.py`** (the four registers — risks, issues, change requests, deliverables — read as rows, never embedded), `backend/messages.py`, `backend/clients.py` (the AC08 client cache), **`backend/streaming.py`** (reads the answer out of the JSON while it is still arriving - a preview, never the authority), `frontend/` (the UI — a Next.js app in TypeScript, laid out for several teams: `shared/` the MOF design and the shell every use-case tab sits in, `usecases/` one folder per use case plus `registry.ts` the tab list, `app/` the single page, `tests/` the 145 Vitest tests, `STRUCTURE.txt` the plain-English guide) | `spm_app` — SELECT-only, one project per transaction |
+| `Application/` | **Serves** it — `backend/api/` (FastAPI, sign-in, **the identity boundary**), `backend/answer.py` (**the system prompt — the whole router**), `backend/conversation.py` (the entry point), `backend/session.py` (the AC09 gate), `backend/db.py` (pool + scope), `backend/retrieval.py`, `backend/spm.py`, **`backend/registers.py`** (the four registers — risks, issues, change requests, deliverables — read as rows, never embedded), `backend/messages.py`, `backend/clients.py` (the AC08 client cache), **`backend/streaming.py`** (reads the answer out of the JSON while it is still arriving - a preview, never the authority), `frontend/` (the UI — a Next.js app in TypeScript, laid out for several teams: `shared/` the MOF design and the shell every use-case tab sits in, `usecases/` one folder per use case plus `registry.ts` the tab list, `app/` the single page, `tests/` the 157 Vitest tests, `STRUCTURE.txt` the plain-English guide) | `spm_app` — SELECT-only, one project per transaction |
 | `observability/` | **Watches** them — one OpenTelemetry instrumentation, exported to Grafana *and* Langfuse. Belongs to none of the three, which is why it is its own package | none |
 
 **The pipeline runs as a containerised Celery worker** —

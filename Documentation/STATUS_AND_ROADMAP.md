@@ -348,6 +348,7 @@ being followed; steps 1 and 2 are done.
 | **5** | **Latency (AC08) + observability** — Langfuse, OTLP → Grafana | ✅ 2026-08-16, §19 |
 | — | **HTTP layer** (FastAPI) — `Application/backend/api/` | ✅ 2026-08-16, §20 |
 | — | **Frontend** — chat, switcher, KB page (AC10), RTL | ✅ 2026-08-16, §20 |
+| — | **Common application foundation** — security headers, error boundaries, form validation | ✅ 2026-12-15, §33 |
 | — | **Auth** — AD SSO + OTP | ⬜ deferred, external dependency |
 
 **The build order is finished, and the system runs in a browser.** Every
@@ -804,6 +805,84 @@ What is real, and belongs to the chat backend: Arabic scores ~0.40 against
 English's ~0.60, and the correct chunk often ranks 2nd–3rd rather than 1st.
 That is **ranking**, not retrieval — the answer is in the results every
 time.
+
+---
+
+## 33. The nine common application requirements, applied as a foundation (2026-12-15)
+
+**Tests: 1,036 Python** (1,025 + 11), plus **157 JavaScript** (was 145).
+A list of nine requirements shared across the MOF AI use cases was applied
+to this build. Six of them this system already satisfied; the entry records
+which, so nobody "applies" them a second time.
+
+### 33a. What was already true
+
+Authentication (§21), the single shared layout (§32), environment and
+secret handling (§27), the folder structure (§32) and the responsive rules
+of the MOF design (§24) were in place before the list arrived. Point 2,
+**route protection**, is satisfied by the backend rather than the frontend,
+and deliberately: the export runs with **no Node in production**, so
+`middleware.ts` and server components do not exist here. FastAPI is the
+only gatekeeper, which is the arrangement §20a–b already argued for. A
+cookie check in the browser would be a check an attacker can delete.
+
+**RBAC does not exist, and should not yet.** The `users` table carries no
+role, and all twelve routes are per-user operations resolved through
+`project_assignments`. There is nothing for a role to decide. Add one when
+the first administrative operation exists, not before — a permission model
+with no permission to check is a thing to maintain and nothing more.
+
+### 33b. API security — the headers that defend the page
+
+`Application/backend/api/security.py` is new, with a middleware in
+`app.py` that attaches its headers to **every** response, including the
+error responses a route author never remembers. CSP, `X-Frame-Options`,
+`nosniff`, `Referrer-Policy`, HSTS over TLS only.
+
+⚠️ **The policy names inline scripts by SHA-256, not by nonce.** A nonce
+must differ per response; the page is a file written at build time, so a
+nonce is impossible. `'unsafe-inline'` would admit the page's own start-up
+scripts *and* every injected script there will ever be. So the hashes of
+the export's inline blocks are read **once at startup** and named in the
+policy — a new build is picked up by a restart. `/docs` is exempt because
+Swagger loads from a CDN; the narrower hole was exempting one
+developer-facing route rather than admitting a CDN for every page.
+11 tests in `tests/test_security_headers.py`.
+
+### 33c. Error handling — and the duplicated security decision it found
+
+`shared/lib/failure.ts`, `shared/components/States.tsx`, `app/error.tsx`
+and `app/global-error.tsx` are new: the shared loading, empty and error
+screens, plus the boundaries that catch what nothing else did, where a
+blank white page used to be.
+
+The part worth keeping: `isSessionLoss()` existed **in four places**,
+written out in full each time, because **this API has no 401** — it answers
+403 for "no session", "forged signature" and "not your project" alike, so
+that a client cannot walk the ministry's project list by watching which
+refusal came back (§14, §20b). The cost of that choice is that a 403 cannot
+be read as "not allowed"; it is far more often "your session is gone". Four
+copies of that reasoning is three chances to get it wrong, and the
+forgotten one fails *open* — the user keeps clicking in a session the
+server stopped honouring. It is now decided once.
+
+### 33d. Form validation, and what it is not
+
+`shared/lib/validate.ts` holds the rules; a rule returns a **text key**, not
+a sentence, so the message is translated when it is drawn and switching
+language re-labels the error. 12 Vitest tests.
+
+It is a courtesy, not a defence. A request can be sent without the form, so
+**the backend checks the same thing again** — the file says so at the top,
+because a validation module is exactly the thing a later reader mistakes
+for a security boundary.
+
+### 33e. Scope
+
+Nothing in the answer path, the retrieval path or the session gate was
+touched. The frontend suite was run (157 passing) and the Python suite
+collected (1,036); the full Python run needs the stack up, and 30 of its
+tests reach the real Postgres.
 
 ---
 

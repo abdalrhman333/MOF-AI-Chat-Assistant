@@ -360,7 +360,7 @@
     <div class="cell"><span class="n">678</span><span class="k">vectors in 9 collections</span></div>
     <div class="cell"><span class="n">0</span><span class="k">failed · 0 pending</span></div>
   </div>
-  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,025 Python + 145 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
+  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,036 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
 
   <!-- ============================================================= -->
   <section>
@@ -1483,7 +1483,7 @@
           <tr><td class="mono">test_locking.py</td><td class="num">12</td><td>The real Redis lock — expiry, ownership, contention</td></tr>
           <tr><td class="mono">test_ratelimit.py</td><td class="num">10</td><td>The cost guard, and that it fails open while every access rule fails closed</td></tr>
           <tr><td class="mono">test_streaming.py</td><td class="num">152</td><td>The reader that pulls the answer out of a JSON document still arriving — fed the same document split at every possible offset</td></tr>
-          <tr><td class="mono">Application/frontend/tests/</td><td class="num">145</td><td>The React UI, in TypeScript: the display rules, the API client and its event reader, what the browser remembers, every screen, and the session flows end to end — sign-in, resuming a refresh, asking, switching project, signing out</td></tr>
+          <tr><td class="mono">Application/frontend/tests/</td><td class="num">157</td><td>The React UI, in TypeScript: the display rules, the API client and its event reader, what the browser remembers, every screen, and the session flows end to end — sign-in, resuming a refresh, asking, switching project, signing out</td></tr>
         </tbody>
       </table>
     </div>

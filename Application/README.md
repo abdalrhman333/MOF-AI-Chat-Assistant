@@ -58,7 +58,7 @@ Application/
                     assistant/ is UC3 (Chat, MessageBubble, KnowledgeBase,
                     its own lib/ and styles/), the other four are the
                     "Soon" tabs of the use cases not built here
-    tests/          145 Vitest tests
+    tests/          157 Vitest tests
     STRUCTURE.txt   the layout, in plain English, for the other teams
     out/            the build output this process serves — gitignored
 ```

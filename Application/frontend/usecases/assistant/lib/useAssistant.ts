@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, api, openMessageStream, sse } from "@/shared/lib/api";
+import { isSessionLoss, messageFor } from "@/shared/lib/failure";
 import { directionOf } from "@/shared/lib/display";
 import { translate } from "@/shared/lib/i18n";
 import type { Session } from "@/shared/lib/session";
@@ -96,10 +97,10 @@ export function useAssistant(session: Session) {
       push({ kind: "welcome", text: opened.welcome });
       setStarters(true);
     } catch (error) {
-      if (error instanceof ApiError && error.status === 403 && meRef.current) {
+      if (isSessionLoss(error, Boolean(meRef.current))) {
         return endSession();
       }
-      push({ kind: "error", text: (error as Error).message });
+      push({ kind: "error", text: messageFor(error) });
     }
   }, [endSession, push, rememberConversation]);
 
@@ -217,7 +218,7 @@ export function useAssistant(session: Session) {
           }
         }
       } catch (error) {
-        if (error instanceof ApiError && error.status === 403 && meRef.current) {
+        if (isSessionLoss(error, Boolean(meRef.current))) {
           setMessages((list) => list.filter((m) => m.id !== pendingId));
           busyRef.current = false;
           setBusy(false);
@@ -231,7 +232,7 @@ export function useAssistant(session: Session) {
         } else {
           replace({ kind: "assistant", streaming: false });
         }
-        push({ kind: "error", text: (error as Error).message });
+        push({ kind: "error", text: messageFor(error) });
       } finally {
         busyRef.current = false;
         setBusy(false);
@@ -257,11 +258,11 @@ export function useAssistant(session: Session) {
         ),
       );
     } catch (error) {
-      if (error instanceof ApiError && error.status === 403 && meRef.current) {
+      if (isSessionLoss(error, Boolean(meRef.current))) {
         return endSession();
       }
       setKb(null);
-      setKbError((error as Error).message);
+      setKbError(messageFor(error));
     }
   }, [endSession]);
 

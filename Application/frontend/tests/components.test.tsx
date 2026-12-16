@@ -35,8 +35,8 @@ describe("the sign-in screen", () => {
       <SignIn lang="en" onLang={() => {}} t={en} error={null} onSubmit={async () => {}} />,
     );
     const password = screen.getByLabelText("Password") as HTMLInputElement;
-    // Both fields: they are `required`, so an empty email means the browser
-    // blocks the submit and the handler under test never runs.
+    // Both fields: the form's own checks stop an empty one, so the
+    // handler under test would never run.
     await userEvent.type(screen.getByLabelText("Work email"), "noura@enjaz.gov.sa");
     await userEvent.type(password, "secret");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -54,7 +54,7 @@ describe("the sign-in screen", () => {
     render(
       <SignIn lang="en" onLang={() => {}} t={en} error={null} onSubmit={onSubmit} />,
     );
-    await userEvent.type(screen.getByLabelText("Work email"), "a@b.c");
+    await userEvent.type(screen.getByLabelText("Work email"), "a@b.co");
     await userEvent.type(screen.getByLabelText("Password"), "pw");
     const button = screen.getByRole("button", { name: "Sign in" });
     await userEvent.click(button);
@@ -63,6 +63,53 @@ describe("the sign-in screen", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     release();
     await waitFor(() => expect(button).toBeEnabled());
+  });
+
+  test("will not send an empty form, and says why under each field", async () => {
+    const onSubmit = vi.fn(async () => {});
+    render(
+      <SignIn lang="en" onLang={() => {}} t={en} error={null} onSubmit={onSubmit} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getAllByText("This field is required.")).toHaveLength(2);
+  });
+
+  test("will not send an address that is not one", async () => {
+    const onSubmit = vi.fn(async () => {});
+    render(
+      <SignIn lang="en" onLang={() => {}} t={en} error={null} onSubmit={onSubmit} />,
+    );
+    await userEvent.type(screen.getByLabelText("Work email"), "noura.enjaz.gov.sa");
+    await userEvent.type(screen.getByLabelText("Password"), "secret");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Enter a valid email address.")).toBeInTheDocument();
+    // The field is marked for a screen reader too, not only in red.
+    expect(screen.getByLabelText("Work email")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("the complaint is in the language the page is in", async () => {
+    render(
+      <SignIn lang="ar" onLang={() => {}} t={ar} error={null} onSubmit={async () => {}} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: /تسجيل الدخول/ }));
+    expect(screen.getAllByText("هذا الحقل مطلوب.")).toHaveLength(2);
+  });
+
+  test("the complaint goes as soon as the field is being fixed", async () => {
+    render(
+      <SignIn lang="en" onLang={() => {}} t={en} error={null} onSubmit={async () => {}} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(screen.getAllByText("This field is required.")).toHaveLength(2);
+
+    await userEvent.type(screen.getByLabelText("Work email"), "n");
+    // The email's complaint goes; the password's stays, because that field
+    // has not been touched.
+    expect(screen.getAllByText("This field is required.")).toHaveLength(1);
   });
 
   test("shows the failure it is given, as an alert", () => {

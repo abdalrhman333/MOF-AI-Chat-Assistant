@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LanguageToggle } from "./LanguageToggle";
 import type { Lang } from "@/shared/lib/types";
 import type { TextKey } from "@/shared/lib/i18n";
+import { checkAll, email as isEmail, required } from "@/shared/lib/validate";
 
 export function SignIn({
   lang,
@@ -23,6 +24,9 @@ export function SignIn({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  // One complaint per field, kept as text keys so they re-translate when
+  // the language is switched. See shared/lib/validate.ts.
+  const [bad, setBad] = useState<{ email?: TextKey; password?: TextKey }>({});
 
   return (
     <section id="login">
@@ -31,8 +35,20 @@ export function SignIn({
         className="card"
         id="loginForm"
         autoComplete="on"
+        // The browser's own "please fill this in" bubble is in the
+        // browser's language, not the page's, so it is switched off and the
+        // checks below do the talking -- in Arabic when the page is Arabic.
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
+          const problems = checkAll({
+            email: { value: email, rules: [required, isEmail] },
+            password: { value: password, rules: [required] },
+          });
+          setBad(problems);
+          // Nothing is sent while the form is wrong. The server checks the
+          // same values again -- this only saves a pointless request.
+          if (Object.keys(problems).length > 0) return;
           setBusy(true);
           try {
             await onSubmit(email.trim(), password);
@@ -67,8 +83,19 @@ export function SignIn({
             autoComplete="username"
             placeholder="name@enjaz.gov.sa"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            aria-invalid={bad.email ? true : undefined}
+            aria-describedby={bad.email ? "emailError" : undefined}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              // The complaint goes as soon as the person starts fixing it.
+              if (bad.email) setBad({ ...bad, email: undefined });
+            }}
           />
+          {bad.email ? (
+            <p className="fielderror" id="emailError">
+              {t(bad.email)}
+            </p>
+          ) : null}
         </div>
         <div className="field">
           <label htmlFor="password">{t("password")}</label>
@@ -80,8 +107,18 @@ export function SignIn({
             autoComplete="current-password"
             placeholder="••••••••"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={bad.password ? true : undefined}
+            aria-describedby={bad.password ? "passwordError" : undefined}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (bad.password) setBad({ ...bad, password: undefined });
+            }}
           />
+          {bad.password ? (
+            <p className="fielderror" id="passwordError">
+              {t(bad.password)}
+            </p>
+          ) : null}
         </div>
         <button className="btn" id="loginBtn" type="submit" disabled={busy}>
           {t("signin")}

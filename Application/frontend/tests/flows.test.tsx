@@ -59,7 +59,7 @@ describe("arriving", () => {
       }),
     );
     render(<Page />);
-    await userEvent.type(await screen.findByLabelText(/البريد/), "x@y.z");
+    await userEvent.type(await screen.findByLabelText(/البريد/), "x@y.co");
     await userEvent.type(screen.getByLabelText(/كلمة المرور/), "pw");
     await userEvent.click(screen.getByRole("button", { name: /تسجيل الدخول/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("غير صحيحة");
