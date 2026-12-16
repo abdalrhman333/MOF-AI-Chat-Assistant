@@ -25,8 +25,6 @@ Windows (Docker Desktop, WSL2 backend, engine disk relocated to D:)
     network: mof-net, all services restart: unless-stopped)
     ├── postgres-spm ......... pgvector/pgvector:0.8.7-pg16-trixie  :5432
     │                          SPM project data AND the document vectors
-    ├── qdrant ............... RETIRED 2026-12-16, nothing reads it. Kept as a
-    │                          way back (STATUS_AND_ROADMAP.md §34)
     ├── redis ................ redis:7-alpine       :6379   Celery broker + result
     │                          backend for the ingestion worker, and the store
     │                          behind the cross-process stage locks
@@ -54,7 +52,7 @@ Windows (Docker Desktop, WSL2 backend, engine disk relocated to D:)
                                Healthchecked via /health.
 ```
 
-**14 containers total** (`langfuse-minio-init` runs once and exits — that's
+**13 containers total** (`langfuse-minio-init` runs once and exits — that's
 correct, not a failure). The last three are application code — the
 ingestion pipeline and the chat app; everything above them is
 infrastructure.
@@ -183,7 +181,7 @@ D:\MOF_Installations\               <- NOT in the repo, all persistent data + to
                                         for visually browsing spm_data
   volumes\
     postgres-spm-pgvector\  redis\
-    postgres-spm\  qdrant\           <- the way back, no longer used (§4.4e)
+    postgres-spm\                     <- before pgvector, no longer used (§4.4e)
     langfuse-postgres\  langfuse-redis\  langfuse-minio\
     grafana-lgtm\  portainer\
     (langfuse-clickhouse is a named volume, not here — see §2)
@@ -290,7 +288,7 @@ anything behind.
 
 ### 4.4d The stack needs 8 GB — on 4 GB the VM restarts itself
 
-**Symptom:** the containers show "Up", but the app, the tests and Qdrant or
+**Symptom:** the containers show "Up", but the app, the tests or
 Grafana fail with `server closed the connection unexpectedly` or connection
 refused, then recover, then fail again minutes later. Nothing reports a crash.
 

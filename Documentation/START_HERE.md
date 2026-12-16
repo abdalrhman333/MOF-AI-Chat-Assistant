@@ -6,7 +6,7 @@ what order, and how to verify the real state of the system before changing
 anything.
 
 **Last verified:** 2026-12-16 — after the vectors moved from Qdrant into
-Postgres (§34): 14 containers, 23 migrations applied (0 pending, 0
+Postgres and Qdrant was removed (§34): 13 containers, 23 migrations applied (0 pending, 0
 drifted), 10 projects, 749 vectors in `document_chunks`, `/health`
 answering, and **1,036 Python tests + 157 JavaScript
 passing**, none skipped. The `chat-api` image was then rebuilt and a
@@ -175,13 +175,12 @@ Docs drift. Before making changes, verify reality:
 
 ```bash
 cd "D:\MOF Enjaz Chatbot\infra"
-docker compose ps                          # 14 containers, all Up/healthy
+docker compose ps                          # 13 containers, all Up/healthy
 docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
 Expected containers (project name `mof-enjaz-chatbot`, network `mof-net`):
-`mof-postgres-spm` (the vectors live here too), `mof-qdrant` (**retired** —
-nothing reads it, kept as a way back, §34), `mof-redis`, `mof-langfuse-postgres`,
+`mof-postgres-spm` (the vectors live here too), `mof-redis`, `mof-langfuse-postgres`,
 `mof-langfuse-clickhouse`, `mof-langfuse-redis`, `mof-langfuse-minio`,
 `mof-langfuse-worker`, `mof-langfuse-web`, `mof-grafana-lgtm`,
 `mof-portainer`, plus the application code: the ingestion pipeline

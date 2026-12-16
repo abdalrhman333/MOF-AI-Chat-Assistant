@@ -353,11 +353,11 @@
   <div class="underrule"></div>
 
   <div class="strip">
-    <div class="cell"><span class="n">14</span><span class="k">containers running</span></div>
-    <div class="cell"><span class="n">17</span><span class="k">migrations applied, 0 drifted</span></div>
-    <div class="cell"><span class="n">764</span><span class="k">tests passing</span></div>
-    <div class="cell"><span class="n">58</span><span class="k">documents, all indexed</span></div>
-    <div class="cell"><span class="n">678</span><span class="k">vectors in 9 collections</span></div>
+    <div class="cell"><span class="n">13</span><span class="k">containers running</span></div>
+    <div class="cell"><span class="n">23</span><span class="k">migrations applied, 0 drifted</span></div>
+    <div class="cell"><span class="n">1,036</span><span class="k">tests passing</span></div>
+    <div class="cell"><span class="n">59</span><span class="k">documents, all indexed</span></div>
+    <div class="cell"><span class="n">749</span><span class="k">vectors, 10 projects</span></div>
     <div class="cell"><span class="n">0</span><span class="k">failed · 0 pending</span></div>
   </div>
   <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,036 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
@@ -373,7 +373,7 @@
 
     <figure>
       <div class="scroller">
-      <svg class="dg" viewBox="0 0 1080 540" role="img" aria-label="The ingestion pipeline: a scheduler triggers a worker, which runs scan, OCR and index in order, reading files from disk, writing rows to Postgres and vectors to Qdrant. The OCR and embedding steps are billed.">
+      <svg class="dg" viewBox="0 0 1080 540" role="img" aria-label="The ingestion pipeline: a scheduler triggers a worker, which runs scan, OCR and index in order, reading files from disk, writing both the rows and the vectors to Postgres. The OCR and embedding steps are billed.">
         <defs>
           <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <polygon points="0,1 10,5 0,9" fill="currentColor"/>
@@ -402,8 +402,8 @@
         <!-- stage row -->
         <rect class="bx" x="20" y="166" width="150" height="96" rx="2"/>
         <text class="tm" x="32" y="192">D:\MOF_DataSample</text>
-        <text class="s" x="32" y="210">9 project folders</text>
-        <text class="s" x="32" y="226">58 files: .docx .pdf .pptx</text>
+        <text class="s" x="32" y="210">10 project folders</text>
+        <text class="s" x="32" y="226">59 files: .docx .pdf .pptx</text>
         <text class="s" x="32" y="248">mounted read-only</text>
 
         <line class="ln" x1="170" y1="214" x2="212" y2="214" marker-end="url(#a1)"/>
@@ -437,16 +437,16 @@
         </g>
         <text class="s" x="668" y="228">Cut into passages, turn</text>
         <text class="s" x="668" y="244">each into a vector, write</text>
-        <text class="s" x="668" y="260">it to this project's store.</text>
+        <text class="s" x="668" y="260">it to the database.</text>
 
         <line class="ln" x1="850" y1="214" x2="892" y2="214" marker-end="url(#a1)"/>
 
         <rect class="bx-a" x="894" y="166" width="166" height="96" rx="2"/>
-        <text class="tm" x="908" y="190">mof-qdrant</text>
-        <text class="s" x="908" y="210">9 collections</text>
-        <text class="s" x="908" y="226">678 vectors</text>
-        <text class="s" x="908" y="248">one per project — never</text>
-        <text class="s" x="908" y="262">a shared index</text>
+        <text class="tm" x="908" y="190">document_chunks</text>
+        <text class="s" x="908" y="210">749 vectors, in</text>
+        <text class="s" x="908" y="226">mof-postgres-spm</text>
+        <text class="s" x="908" y="242">each labelled with</text>
+        <text class="s" x="908" y="256">its project</text>
 
         <!-- down arrows to postgres -->
         <line class="ln" x1="302" y1="262" x2="302" y2="398" marker-end="url(#a1)"/>
@@ -471,10 +471,10 @@
         <text class="tm" x="230" y="424">mof-postgres-spm — the record of what exists and what state it is in</text>
         <rect class="bx" x="230" y="436" width="196" height="46" rx="2"/>
         <text class="tm" x="242" y="456">document_links</text>
-        <text class="s" x="242" y="472">58 rows · hash · status</text>
+        <text class="s" x="242" y="472">59 rows · hash · status</text>
         <rect class="bx" x="442" y="436" width="196" height="46" rx="2"/>
         <text class="tm" x="454" y="456">document_content</text>
-        <text class="s" x="454" y="472">58 rows · the OCR cache</text>
+        <text class="s" x="454" y="472">59 rows · the OCR cache</text>
         <rect class="bx" x="654" y="436" width="180" height="46" rx="2"/>
         <text class="tm" x="666" y="456">projects · users</text>
         <text class="s" x="666" y="472">assignments · registers</text>
@@ -500,7 +500,7 @@
     <div class="shead"><span class="snum">02</span><h2>Where it all runs</h2></div>
     <div class="srule"></div>
 
-    <p class="lead">Everything lives in Docker containers on one PC. Thirteen are running right now. Eleven are infrastructure — databases and monitoring tools that came first — and two are the pipeline itself, the only application code that exists.</p>
+    <p class="lead">Everything lives in Docker containers on one PC. Thirteen are running. Ten are infrastructure — databases, a queue and monitoring tools — and three are the application itself: the document pipeline, its daily scheduler, and the assistant.</p>
 
     <p>One hard rule shaped this: <strong>nothing Docker-related touches the C: drive.</strong> Docker's own engine disk was moved to <code>D:\MOF_Installations\docker-data</code>, and every container's data is bind-mounted to a plain, browsable folder under <code>D:\MOF_Installations\volumes\</code>.</p>
 
@@ -508,8 +508,7 @@
       <div class="cbox app"><span class="cn">mof-pipeline-worker</span><span class="cd">The pipeline itself, as a background worker. The document folder is mounted read-only, so it physically cannot alter the source files.</span></div>
       <div class="cbox app"><span class="cn">mof-pipeline-beat</span><span class="cd">The alarm clock. Fires one full ingest a day at 13:00 Amman time.</span></div>
       <div class="cbox app"><span class="cn">mof-chat-api</span><span class="cd">The assistant itself — the API and the web page. Reachable from this machine only, and restarts on its own. It ran by hand on Windows until it stopped with the session that started it; now it lives with everything else.</span></div>
-      <div class="cbox"><span class="cn">mof-postgres-spm</span><span class="cd">The project database — projects, users, assignments, documents, and the cached OCR text.</span></div>
-      <div class="cbox"><span class="cn">mof-qdrant</span><span class="cd">The vector store. One separate collection per project.</span></div>
+      <div class="cbox"><span class="cn">mof-postgres-spm</span><span class="cd">The project database — projects, users, assignments, documents, the cached OCR text, and the vectors the assistant searches.</span></div>
       <div class="cbox"><span class="cn">mof-redis</span><span class="cd">The job queue behind the worker, and the place stage locks are held.</span></div>
       <div class="cbox"><span class="cn">mof-langfuse-web</span><span class="cd">A UI for tracing what an AI model was asked and what it answered. Receives every chat turn, with the content of each step.</span></div>
       <div class="cbox"><span class="cn">mof-langfuse-worker</span><span class="cd">Langfuse's own background processing.</span></div>
@@ -895,7 +894,7 @@
 
     <figure>
       <div class="scroller">
-      <svg class="dg" viewBox="0 0 1080 450" role="img" aria-label="Stages 2 and 3: passages are batched and embedded, results are re-sorted by the API index, each point is given a deterministic ID, old vectors for the document are deleted before the new ones are written, and the row is marked indexed.">
+      <svg class="dg" viewBox="0 0 1080 450" role="img" aria-label="Stages 2 and 3: passages are batched and embedded, results are re-sorted by the API index, each passage has a fixed place, old vectors for the document are deleted before the new ones are written, and the row is marked indexed.">
         <defs>
           <marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <polygon points="0,1 10,5 0,9" fill="currentColor"/>
@@ -929,9 +928,9 @@
         <line class="ln" x1="416" y1="126" x2="416" y2="156" marker-end="url(#a6)"/>
 
         <rect class="bx" x="36" y="158" width="380" height="70" rx="2"/>
-        <text class="t" x="50" y="182">Give each one a predictable name</text>
-        <text class="s" x="50" y="202">The ID comes from the document and passage number, so</text>
-        <text class="s" x="50" y="218">a re-run overwrites in place instead of duplicating.</text>
+        <text class="t" x="50" y="182">Give each one a fixed place</text>
+        <text class="s" x="50" y="202">Its key is the document and passage number, so the</text>
+        <text class="s" x="50" y="218">database refuses to store the same passage twice.</text>
 
         <rect class="bx-a" x="440" y="158" width="356" height="70" rx="2"/>
         <text class="t" x="454" y="182">Delete the old vectors first</text>
@@ -941,36 +940,36 @@
         <line class="ln" x1="416" y1="228" x2="416" y2="258" marker-end="url(#a6)"/>
 
         <rect class="bx" x="36" y="260" width="380" height="70" rx="2"/>
-        <text class="t" x="50" y="284">Write them into this project's collection</text>
-        <text class="s" x="50" y="304">Stored with each vector: filename, type, page, section,</text>
-        <text class="s" x="50" y="320">and the text itself — a citation needs no second lookup.</text>
+        <text class="t" x="50" y="284">Write them, labelled with the project</text>
+        <text class="s" x="50" y="304">Stored with each vector: page, section and the text</text>
+        <text class="s" x="50" y="320">itself. The filename comes from the document's own row.</text>
 
         <rect class="bx" x="440" y="260" width="356" height="70" rx="2"/>
         <text class="t" x="454" y="284">Mark the row indexed</text>
         <text class="s" x="454" y="304">Record the time and how many passages it made.</text>
         <text class="s" x="454" y="320">A long document yielding one passage would stand out.</text>
 
-        <!-- collections -->
+        <!-- projects -->
         <line class="ln" x1="816" y1="192" x2="856" y2="192" marker-end="url(#a6)"/>
-        <text class="lbl" x="860" y="26">NINE SEALED COMPARTMENTS</text>
+        <text class="lbl" x="860" y="26">TEN PROJECTS, ONE TABLE</text>
         <rect class="bx-a" x="860" y="36" width="200" height="356" rx="2"/>
-        <text class="tm" x="874" y="60">project_PRJ-01</text><text class="s" x="1046" y="60" text-anchor="end">30</text>
-        <text class="tm" x="874" y="82">project_PRJ-02</text><text class="s" x="1046" y="82" text-anchor="end">49</text>
-        <text class="tm" x="874" y="104">project_PRJ-03</text><text class="s" x="1046" y="104" text-anchor="end">61</text>
-        <text class="tm" x="874" y="126">project_PRJ-04</text><text class="s" x="1046" y="126" text-anchor="end">37</text>
-        <text class="tm" x="874" y="148">project_PRJ-05</text><text class="s" x="1046" y="148" text-anchor="end">29</text>
-        <text class="tm" x="874" y="170">project_PRJ-06</text><text class="s" x="1046" y="170" text-anchor="end">43</text>
-        <text class="tm" x="874" y="192">project_PRJ-07</text><text class="s" x="1046" y="192" text-anchor="end">32</text>
-        <text class="tm" x="874" y="214">project_PRJ-08</text><text class="s" x="1046" y="214" text-anchor="end">39</text>
-        <text class="tm" x="874" y="240">project_TEST-</text>
-        <text class="tm" x="874" y="256">PROJECT</text><text class="s" x="1046" y="256" text-anchor="end">358</text>
+        <text class="tm" x="874" y="60">PRJ-01</text><text class="s" x="1046" y="60" text-anchor="end">30</text>
+        <text class="tm" x="874" y="82">PRJ-02</text><text class="s" x="1046" y="82" text-anchor="end">49</text>
+        <text class="tm" x="874" y="104">PRJ-03</text><text class="s" x="1046" y="104" text-anchor="end">61</text>
+        <text class="tm" x="874" y="126">PRJ-04</text><text class="s" x="1046" y="126" text-anchor="end">37</text>
+        <text class="tm" x="874" y="148">PRJ-05</text><text class="s" x="1046" y="148" text-anchor="end">29</text>
+        <text class="tm" x="874" y="170">PRJ-06</text><text class="s" x="1046" y="170" text-anchor="end">43</text>
+        <text class="tm" x="874" y="192">PRJ-07</text><text class="s" x="1046" y="192" text-anchor="end">32</text>
+        <text class="tm" x="874" y="214">PRJ-08</text><text class="s" x="1046" y="214" text-anchor="end">39</text>
+        <text class="tm" x="874" y="236">PRJ-09</text><text class="s" x="1046" y="236" text-anchor="end">71</text>
+        <text class="tm" x="874" y="258">TEST-PROJECT</text><text class="s" x="1046" y="258" text-anchor="end">358</text>
         <line class="ln" x1="874" y1="270" x2="1046" y2="270"/>
-        <text class="s" x="874" y="290">Separate collections, not</text>
-        <text class="s" x="874" y="306">one shared index + a filter.</text>
-        <text class="s" x="874" y="328">A session on one project</text>
-        <text class="s" x="874" y="344">cannot reach another's —</text>
-        <text class="s" x="874" y="360">there is nothing shared</text>
-        <text class="s" x="874" y="376">to mis-filter.</text>
+        <text class="s" x="874" y="290">The database shows each</text>
+        <text class="s" x="874" y="306">session one project only.</text>
+        <text class="s" x="874" y="328">A search that forgets to</text>
+        <text class="s" x="874" y="344">name its project still</text>
+        <text class="s" x="874" y="360">sees nothing that belongs</text>
+        <text class="s" x="874" y="376">to another.</text>
 
         <rect class="bx-o" x="16" y="366" width="800" height="66" rx="2"/>
         <text class="lbl" x="36" y="390">WHY PER-DOCUMENT AND NOT PER-RUN</text>
@@ -980,7 +979,7 @@
       <figcaption>Each of the four rules on this page is a <em>silent</em> failure if broken — no error, no failed row, just confidently wrong search results. All four were verified by deliberately breaking them and confirming a test caught it.</figcaption>
     </figure>
 
-    <p>The isolation was not taken on trust. Every one of the 678 stored payloads was read back and checked against the collection it sits in: <strong>zero cross-project contamination.</strong></p>
+    <p>The isolation is not taken on trust. The database refuses to store a passage under a project its document does not belong to, and the tests search with the filter deliberately left out: <strong>only the session's own project ever comes back.</strong></p>
   </section>
 
   <!-- ============================================================= -->
@@ -1065,13 +1064,13 @@
     <div class="shead"><span class="snum">09</span><h2>Knowing whether it is healthy</h2></div>
     <div class="srule"></div>
 
-    <p class="lead">One command answers the three questions an operator actually asks: when did this last work, is anything broken, and <em>do the two stores still agree with each other?</em> It exits 0 for healthy and 1 for needs-attention, so it works as an automated check without anyone reading its output.</p>
+    <p class="lead">One command answers the three questions an operator actually asks: when did this last work, is anything broken, and <em>does every document really have its vectors?</em> It exits 0 for healthy and 1 for needs-attention, so it works as an automated check without anyone reading its output.</p>
 
-    <p>That third question is the one nothing else in the system can answer. The database row and the vectors are written for each document together, but they live in two separate systems — and there is a moment between the two writes.</p>
+    <p>That third question is the one nothing else in the system asks. A document's row and its vectors are saved in a single transaction, so the pipeline cannot leave them disagreeing — but a manual edit or a partial restore still could.</p>
 
     <figure>
       <div class="scroller">
-      <svg class="dg" viewBox="0 0 1080 330" role="img" aria-label="The consistency check: vectors are written to Qdrant, then the row is committed in Postgres. A worker killed between the two leaves the stores disagreeing while every stage still reports no work left. The status command compares them per project.">
+      <svg class="dg" viewBox="0 0 1080 330" role="img" aria-label="The consistency check: the vectors and the row are saved in one transaction, so a worker killed partway leaves nothing behind. The status command still counts the vectors per project, to catch a manual edit or a partial restore.">
         <defs>
           <marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <polygon points="0,1 10,5 0,9" fill="currentColor"/>
@@ -1083,13 +1082,13 @@
 
         <rect class="bx" x="24" y="40" width="196" height="60" rx="2"/>
         <text class="tm" x="38" y="64">write the vectors</text>
-        <text class="s" x="38" y="84">into Qdrant</text>
+        <text class="s" x="38" y="84">into document_chunks</text>
 
         <line class="ln" x1="220" y1="70" x2="300" y2="70" marker-end="url(#a8)"/>
 
         <rect class="bx" x="304" y="40" width="196" height="60" rx="2"/>
-        <text class="tm" x="318" y="64">commit the row</text>
-        <text class="s" x="318" y="84">in Postgres</text>
+        <text class="tm" x="318" y="64">mark the row indexed</text>
+        <text class="s" x="318" y="84">same transaction</text>
 
         <g class="bad">
           <line class="ln" x1="260" y1="128" x2="260" y2="78" marker-end="url(#a8r)"/>
@@ -1098,10 +1097,10 @@
 
         <rect class="bx-o" x="24" y="150" width="476" height="146" rx="2"/>
         <text class="lbl" x="40" y="176">WHAT THAT LEAVES BEHIND</text>
-        <text class="s" x="40" y="200">Qdrant holds vectors the database does not know about, or</text>
-        <text class="s" x="40" y="220">the database claims a document is indexed when it is not.</text>
-        <text class="s" x="40" y="246">Every stage still reports “nothing left to do”. The scanner is</text>
-        <text class="s" x="40" y="266">happy, OCR is happy, indexing is happy. Nothing is wrong anywhere</text>
+        <text class="s" x="40" y="200">Nothing. Both are saved together or not at all, so the document</text>
+        <text class="s" x="40" y="220">is simply still waiting, and the next run does it again.</text>
+        <text class="s" x="40" y="246">What is left to fear is a change made by hand: a document marked</text>
+        <text class="s" x="40" y="266">indexed whose vectors are gone. Nothing is wrong anywhere</text>
         <text class="s" x="40" y="286">— except the answers people get.</text>
 
         <line class="ln-d" x1="500" y1="70" x2="560" y2="70" marker-end="url(#a8)"/>
@@ -1109,18 +1108,18 @@
 
         <rect class="bx-a" x="564" y="40" width="496" height="234" rx="2"/>
         <text class="t" x="580" y="66">python -m pipeline.status</text>
-        <text class="s" x="580" y="90">Compares the two, project by project, and says so plainly:</text>
-        <text class="tm" x="580" y="120">ok  project_PRJ-01     pg=30    qdrant=30</text>
-        <text class="tm" x="580" y="142">ok  project_PRJ-03     pg=61    qdrant=61</text>
-        <text class="tm" x="580" y="164">ok  project_TEST-PROJECT   pg=358   qdrant=358</text>
+        <text class="s" x="580" y="90">Counts them, project by project, and says so plainly:</text>
+        <text class="tm" x="580" y="120">ok  PRJ-01         expected=30    stored=30</text>
+        <text class="tm" x="580" y="142">ok  PRJ-03         expected=61    stored=61</text>
+        <text class="tm" x="580" y="164">ok  TEST-PROJECT   expected=358   stored=358</text>
         <line class="ln" x1="580" y1="180" x2="1044" y2="180"/>
         <text class="s" x="580" y="204">It also reports when ingestion last succeeded, anything failed or</text>
         <text class="s" x="580" y="224">stuck, and whether a stage lock is currently held.</text>
-        <text class="s" x="580" y="252">Proved by deliberately deleting 5 vectors: it went red, named the</text>
-        <text class="s" x="580" y="268">exact mismatch, and exited 1.</text>
+        <text class="s" x="580" y="252">Tested by storing 7 vectors of 10: it goes red, names the</text>
+        <text class="s" x="580" y="268">exact mismatch, and exits 1.</text>
       </svg>
       </div>
-      <figcaption>The gap between two writes to two separate systems is invisible to every other signal in the pipeline. This is the only thing that looks for it.</figcaption>
+      <figcaption>A document marked indexed with no vectors is invisible to every other signal in the pipeline. This is the only thing that looks for it.</figcaption>
     </figure>
   </section>
 
@@ -1135,7 +1134,7 @@
 
     <figure>
       <div class="scroller">
-      <svg class="dg" viewBox="0 0 1080 480" role="img" aria-label="Three layers of project isolation: the session gate checks assignments and can deny; row-level security scopes every query to one project; and each project has its own vector collection. Only the gate can validate whether a project may be claimed at all.">
+      <svg class="dg" viewBox="0 0 1080 480" role="img" aria-label="Three layers of project isolation: the session gate checks assignments and can deny; row-level security scopes every query to one project; and every search takes its project from the checked session. Only the gate can validate whether a project may be claimed at all.">
         <defs>
           <marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <polygon points="0,1 10,5 0,9" fill="currentColor"/>
@@ -1179,9 +1178,9 @@
         <line class="ln" x1="174" y1="362" x2="174" y2="394" marker-end="url(#a9)"/>
 
         <rect class="bx-a" x="24" y="396" width="300" height="72" rx="2"/>
-        <text class="tealtext" x="38" y="418">3 — THE VECTOR STORE</text>
-        <text class="t" x="38" y="438">A separate store per project</text>
-        <text class="s" x="38" y="458">There is no shared index to search wrongly.</text>
+        <text class="tealtext" x="38" y="418">3 — THE SEARCH</text>
+        <text class="t" x="38" y="438">The project comes from the session</text>
+        <text class="s" x="38" y="458">The caller has no way to name another one.</text>
 
         <rect class="bx-o" x="620" y="38" width="440" height="196" rx="2"/>
         <text class="lbl" x="638" y="62">WHY LAYER 1 CANNOT BE SKIPPED</text>
@@ -1302,9 +1301,9 @@
         <line class="ln" x1="130" y1="244" x2="130" y2="270" marker-end="url(#a12)"/>
 
         <rect class="bx" x="24" y="272" width="506" height="70" rx="2"/>
-        <text class="tm" x="38" y="294">3 · Search — one collection</text>
-        <text class="s" x="38" y="314">Not “search everything, filter after”. The project's</text>
-        <text class="s" x="38" y="332">compartment is the only one opened at all.</text>
+        <text class="tm" x="38" y="294">3 · Search — one project</text>
+        <text class="s" x="38" y="314">Not “search everything, filter after”. The database</text>
+        <text class="s" x="38" y="332">shows this search its own project's passages only.</text>
 
         <rect class="bx" x="554" y="272" width="506" height="70" rx="2"/>
         <text class="tm" x="568" y="294">4 · Read the SPM record and the four registers</text>
@@ -1336,7 +1335,7 @@
 
     <div class="cbox">
       <p class="cn">Four locks, not one</p>
-      <p class="cd">A question can only ever reach one project's material, and four independent things have to fail before that stops being true: the sign-in gate, the database's own row-level rules, the fact that each project's vectors live in a physically separate collection, and the fact that the collection name is derived from the checked session rather than from anything the caller sent. No single mistake opens two projects.</p>
+      <p class="cd">A question can only ever reach one project's material, and four independent things have to fail before that stops being true: the sign-in gate, the database's own row-level rules, the fact that a passage cannot be stored under a project its document does not belong to, and the fact that the project searched is taken from the checked session rather than from anything the caller sent. No single mistake opens two projects.</p>
     </div>
   </section>
 
@@ -1472,11 +1471,12 @@
           <tr><td class="mono">test_tasks.py</td><td class="num">39</td><td>The background tasks, the schedule, and stage sequencing</td></tr>
           <tr><td class="mono">test_api.py</td><td class="num">34</td><td>The HTTP surface: status codes, and refusals that reveal nothing</td></tr>
           <tr><td class="mono">test_chunker.py</td><td class="num">26</td><td>Cutting rules, including three real Document Intelligence samples</td></tr>
-          <tr><td class="mono">test_indexer.py</td><td class="num">23</td><td>Embedding and indexing with both the API and Qdrant stubbed</td></tr>
-          <tr><td class="mono">test_rls.py</td><td class="num">23</td><td>The database's own isolation rules, including future tables</td></tr>
+          <tr><td class="mono">test_indexer.py</td><td class="num">19</td><td>Embedding and indexing into the real table, with only the paid API stubbed</td></tr>
+          <tr><td class="mono">test_rls.py</td><td class="num">25</td><td>The database's own isolation rules, including future tables</td></tr>
           <tr><td class="mono">test_redis_store.py</td><td class="num">23</td><td>The durable conversation store, and the gate it re-runs on every read</td></tr>
+          <tr><td class="mono">test_vector_search.py</td><td class="num">8</td><td>The real search, as the assistant's own account — including with its project filter left out</td></tr>
           <tr><td class="mono">test_native_extract.py</td><td class="num">22</td><td>The local fallback reader for Office files</td></tr>
-          <tr><td class="mono">test_status.py</td><td class="num">21</td><td>Health judgements, including the two-store comparison</td></tr>
+          <tr><td class="mono">test_status.py</td><td class="num">20</td><td>Health judgements, including documents missing their vectors</td></tr>
           <tr><td class="mono">test_classify.py</td><td class="num">15</td><td>Document typing, and its refusal to invent a label or guess unconfidently</td></tr>
           <tr><td class="mono">test_config.py</td><td class="num">15</td><td>Settings loading, and that the template documents every setting and no others</td></tr>
           <tr><td class="mono">test_router_eval.py</td><td class="num">12</td><td>The harness that scores the model's own routing</td></tr>
@@ -1492,7 +1492,7 @@
     <ul>
       <li><strong>The database is real.</strong> Tests run against the actual schema and constraints inside a transaction they always roll back, so nothing survives the run. If the container is down they skip with a clear message rather than failing obscurely.</li>
       <li><strong>The lock is real.</strong> Set-if-absent, expiry and compare-and-delete are precisely the properties a fake dictionary would not have.</li>
-      <li><strong>The paid services are stubbed.</strong> Both money-spending stages are fully tested — including their failure paths — without a single billed call and without touching the live vector store.</li>
+      <li><strong>The paid services are stubbed.</strong> Both money-spending stages are fully tested — including their failure paths — without a single billed call and without touching the live data.</li>
     </ul>
 
     <div class="note">

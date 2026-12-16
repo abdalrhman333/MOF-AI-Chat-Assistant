@@ -21,7 +21,7 @@ Desktop itself.
 | What | Where | Size | Carry it? |
 |---|---|---|---|
 | The repository | `D:\MOF Enjaz Chatbot` | 4.4 MB (211 files) + 5.9 MB git history | **Yes.** Today it is the only copy |
-| `infra/.env` | inside the repo, gitignored | small | **Yes, by hand.** 78 settings including every secret |
+| `infra/.env` | inside the repo, gitignored | small | **Yes, by hand.** 75 settings including every secret |
 | The document corpus | `D:\MOF_DataSample` | 9.6 MB, 58 files | **Yes.** Not in git, not regenerable. See §4 |
 | Brand fonts | `Application/frontend/assets/fonts/*.ttf` | 3 files | **Yes.** Licensed, gitignored |
 | The built UI | `Application/frontend/out/` | ~1 MB | **No — rebuild it.** `npm --prefix Application/frontend ci && npm --prefix Application/frontend run build`, or just build the `chat-api` image, which does it in its own stage. Gitignored because a committed build is a second source of truth that goes stale silently (§32) |
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
 `scripts/bootstrap.ps1` checks the prerequisites and the four uncarried
-assets, brings up all 14 containers, applies the 23 migrations and runs the
+assets, brings up all 13 containers, applies the 23 migrations and runs the
 test suite. It **does not run the ingestion pipeline**, because Stage 1 is
 billed per page; it prints that command for you to run deliberately (§5).
 
@@ -130,7 +130,7 @@ this is not merely a size decision.
 
 ### 3.3 Decide how the secrets travel
 
-`infra/.env` holds 78 settings: both Postgres roles, the Qdrant key, Redis,
+`infra/.env` holds 75 settings: both Postgres roles, Redis,
 the whole Langfuse stack, all three Azure keys and `API_SESSION_SECRET`.
 
 | Option | When it fits |
@@ -194,7 +194,7 @@ What migrations do not rebuild is the **extracted text** and the
 
 **Recommended: carry Postgres.** It holds the `document_content` OCR cache,
 which is the only expensive thing here, and the vectors with it. Ignore the
-old `postgres-spm` and `qdrant` folders: nothing uses them since 2026-12-16
+old `postgres-spm` folder: nothing uses it since 2026-12-16
 (`INFRASTRUCTURE.md` §4.4e).
 
 ⚠️ **Stop the stack before copying any data directory.** `docker compose
@@ -266,7 +266,7 @@ adds auth, tags, and the chance of an image drifting from the source that
 made it. Not worth it for two machines.
 
 **Codespaces or a devcontainer.** The genuinely zero-setup option, and a
-poor fit: 14 containers under Docker-in-Docker, a corpus that would have to
+poor fit: 13 containers under Docker-in-Docker, a corpus that would have to
 live in the cloud (§4), and it dissolves the "runs on the owner's own PC"
 property that this demo partly rests on. The Azure endpoints would work fine
 from a cloud host; everything else fights you.

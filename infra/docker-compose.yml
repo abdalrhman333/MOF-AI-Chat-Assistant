@@ -46,23 +46,6 @@ services:
     networks: [mof-net]
 
   # ===========================================================================
-  # Qdrant — RETIRED. The vectors moved to postgres-spm (migration 023) and
-  # nothing reads this any more. Kept only as a way back; safe to remove.
-  # ===========================================================================
-  qdrant:
-    image: qdrant/qdrant:latest
-    container_name: mof-qdrant
-    restart: unless-stopped
-    environment:
-      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
-    ports:
-      - "${QDRANT_HTTP_PORT}:6333"
-      - "${QDRANT_GRPC_PORT}:6334"
-    volumes:
-      - ${DATA_ROOT}/qdrant:/qdrant/storage
-    networks: [mof-net]
-
-  # ===========================================================================
   # Redis — app job queue (SharePoint ingest, OCR, embedding, scheduled scans).
   # Separate from Langfuse's own internal Redis below.
   # ===========================================================================

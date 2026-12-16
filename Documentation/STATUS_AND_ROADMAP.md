@@ -332,7 +332,7 @@ being followed; steps 1 and 2 are done.
 
 | # | Component | State |
 |---|---|---|
-| — | **Infrastructure** — 14 containers, the chat app included, all data on D: | ✅ |
+| — | **Infrastructure** — 13 containers, the chat app included, all data on D: | ✅ |
 | — | **SPM schema** — 21 migrations, RLS, 23 regression tests | ✅ |
 | — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 58 docs, 678 vectors |
 | — | **Operations** — worker, daily schedule, stage locks, health check | ✅ runs unattended |
@@ -847,16 +847,21 @@ container before concluding that anything is slow.
 - **Search** runs as `spm_app`, so row-level security applies to it.
   `retrieval_eval` uses the same path, so it measures what users get.
 
-### 34c. The way back, and what is left
+### 34c. Qdrant is removed
 
-Switching to the previous commit and running `docker compose up -d --build`
-returns to Qdrant: its container, its data, and the old `postgres-spm` folder
-are all untouched. An export taken before the move is in
-`D:\MOF_Installations\backups\2026-12-16-before-pgvector`.
+Removed the same day, on the owner's instruction: the container (the stack
+is now **13 containers**), the `QDRANT_*` settings, `qdrant-client`, and its
+place in `SYSTEM_WORKFLOW.html`, `Enjaz_Solution_Guide.docx` and the ERD PDF.
+Sections of this file before §34 still name it, because they record what was
+true then.
 
-Left for when Qdrant is finally removed: its container, `QDRANT_*` settings,
-`qdrant-client`, and the pictures that still show it — `SYSTEM_WORKFLOW.html`,
-`Enjaz_Solution_Guide.docx` and the ERD PDF.
+Going back would mean checking out `b9646b2` and restoring the `QDRANT_*`
+lines in `infra/.env`. The old `postgres-spm` folder and an export taken
+before the move (`D:\MOF_Installations\backups\2026-12-16-before-pgvector`)
+are kept; Qdrant's own vectors can always be re-created for under a cent.
+
+⚠️ **Not yet confirmed:** that the ministry allows the `vector` extension on
+its production PostgreSQL.
 
 ---
 

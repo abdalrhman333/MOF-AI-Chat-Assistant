@@ -74,7 +74,7 @@ function Fail ($m) { Write-Host "   FAIL  $m" -ForegroundColor Red
 function Note ($m) { Write-Host "         $m" -ForegroundColor DarkGray }
 
 # Reads one key out of infra/.env without sourcing the file. We never want
-# 78 secrets loaded into this shell's environment just to read a path.
+# 75 settings loaded into this shell's environment just to read a path.
 function Get-EnvValue ($name) {
     if (-not (Test-Path $EnvFile)) { return $null }
     $line = Select-String -Path $EnvFile -Pattern "^\s*$name\s*=(.*)$" |

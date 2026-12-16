@@ -5,13 +5,13 @@ through Docker Desktop. No application code lives in *this folder* — but the
 compose file runs the application too: the ingestion pipeline
 (`pipeline-worker` / `pipeline-beat`) and the chat app (`chat-api`), all
 built from the repository root's `Dockerfile` (targets `pipeline` and `app`).
-**14 containers** in all.
+**13 containers** in all.
 
 **Setting this up on a machine that has only a clone?** Run
 `..\scripts\bootstrap.ps1` rather than working through this file by hand: it
 checks the prerequisites and the four things git deliberately does not carry
 (`.env`, the document corpus, the licensed font, the OCR cache), brings up
-all 14 containers, applies the migrations and runs the tests. `-CheckOnly`
+all 13 containers, applies the migrations and runs the tests. `-CheckOnly`
 changes nothing and starts nothing. `..\Documentation\MIGRATION.md` is the
 full account, including what to do about the 4.4 GB of container data.
 
@@ -69,7 +69,7 @@ D:\MOF_Installations\               <- NOT in git, all persistent data + tools
   docker-data\                      <- Docker Desktop's relocated WSL2 disk
   volumes\
     postgres-spm-pgvector\
-    postgres-spm\  qdrant\      <- the way back, no longer used
+    postgres-spm\              <- before pgvector, no longer used
     langfuse-postgres\
     langfuse-clickhouse\
     langfuse-redis\
@@ -98,7 +98,6 @@ not supposed to stay running.
 | Service | URL | Purpose | Credentials |
 |---|---|---|---|
 | Postgres (SPM) | `localhost:5432` | SPM project entity data (demo: filled directly) and the document vectors (pgvector) | `POSTGRES_SPM_USER` / `POSTGRES_SPM_PASSWORD` in `.env` |
-| Qdrant | — | **Retired 2026-12-16**, nothing reads it. Kept as a way back | — |
 | Redis | `localhost:6379` | **Celery broker + result backend** for the ingestion worker, and the store behind the cross-process stage locks | `REDIS_PASSWORD` in `.env` |
 | Pipeline worker | — (no HTTP) | **The ingestion pipeline as a background job.** Corpus mounted read-only at `/data` | `docker compose exec pipeline-worker python -m pipeline.tasks ingest --wait` |
 | Pipeline beat | — (no HTTP) | Fires the scheduled full ingest — **daily at `INGEST_SCHEDULE_HOUR`:`_MINUTE` in `INGEST_SCHEDULE_TIMEZONE`** (13:00 Asia/Amman). The timezone matters: containers run on UTC | `docker logs mof-pipeline-beat` |

@@ -931,7 +931,7 @@ infrastructure. Docs: `C:\Users\abood\Desktop\MOF\Risks_Prediction\`
 (external to this repo; start at `START_HERE.md` there).
 
 **Where we independently converged** (validates the choices, not copied):
-Langfuse v3 self-hosted, Grafana LGTM all-in-one, Qdrant, Portainer, and
+Langfuse v3 self-hosted, Grafana LGTM all-in-one, Portainer, and
 splitting the app's own Postgres from Langfuse's internal Postgres.
 
 **Where we deliberately diverged, and why:**

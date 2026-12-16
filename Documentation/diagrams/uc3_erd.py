@@ -7,8 +7,7 @@ crow's-foot connectors, a legend strip and numbered design notes.
 Field data is transcribed from `NCGR_AI_SPM_Input_Data_Schema_per_UseCase
 _v0.3`, sheet "UC3 Enterprise Assistant", section 3 — 119 fields across 11
 entities, 67 of them required. The two entities marked `built=True` are ours,
-not SPM's: the OCR cache and the vector collection the assistant retrieves
-from.
+not SPM's: the OCR cache and the document vectors the assistant searches.
 
     python Documentation/diagrams/uc3_erd.py
 
@@ -27,7 +26,7 @@ OUT_DIR = Path(__file__).resolve().parent.parent
 PDF = OUT_DIR / "UC3_Enterprise_Assistant_ERD.pdf"
 HTML = Path(__file__).resolve().parent / "uc3_erd.html"
 
-ISSUED = "2 November 2026"
+ISSUED = "16 December 2026"
 SCHEMA_VERSION = "v0.3"
 
 # --------------------------------------------------------------------------
@@ -220,21 +219,18 @@ ENTITIES = [
              ("", "documentCategories", "list", False),
          ]),
     dict(code="VEC", name="Vector chunk", ar="مقاطع البحث الدلالي",
-         src="Built by the assistant · Qdrant · one collection per project",
+         src="Built by the assistant · Postgres (pgvector) · RLS",
          group="document", col=4, y=430, built=True, fields=[
-             ("PK", "point_id", "uuid", True),
+             ("PK", "document_link_id", "int", True),
+             ("PK", "chunk_index", "int", True),
+             ("FK", "project_code", "string", True),
              ("", "embedding", "vector(1536)", True),
              ("", "text", "text", True),
              ("", "page", "int", False),
              ("", "section", "string", False),
-             ("", "chunk_index", "int", True),
              ("", "char_start", "int", False),
              ("", "char_end", "int", False),
              ("", "has_table", "bool", False),
-             ("FK", "document_link_id", "int", True),
-             ("", "project_code", "string", True),
-             ("", "filename", "string", True),
-             ("", "doc_type", "string", True),
          ]),
 ]
 
@@ -438,7 +434,8 @@ def cover() -> str:
         ("Source schema", f"SPM input data schema per use case, draft {SCHEMA_VERSION}"),
         ("Sheet", "\u201cUC3 Enterprise Assistant\u201d, section 3"),
         ("Systems", "SharePoint lists and libraries, Project Server (PWA), AD, "
-                    "Azure OpenAI, Azure Document Intelligence, Qdrant"),
+                    "Azure OpenAI, Azure Document Intelligence, "
+                    "PostgreSQL with pgvector"),
         ("Write-back", "None \u2014 the assistant is read-only"),
         ("Issued", ISSUED),
     ]
