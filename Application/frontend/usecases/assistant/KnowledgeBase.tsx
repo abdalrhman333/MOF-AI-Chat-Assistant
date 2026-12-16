@@ -171,7 +171,7 @@ export function KnowledgeBase({
             disabled={current === 0}
             onClick={() => onPage(current - 1)}
           >
-            <Icon name="prev" />
+            <Icon name="prev" flip />
           </button>
           <button
             type="button"
@@ -180,7 +180,7 @@ export function KnowledgeBase({
             disabled={current >= pages - 1}
             onClick={() => onPage(current + 1)}
           >
-            <Icon name="next" />
+            <Icon name="next" flip />
           </button>
           <span className="spacer" />
           <span>{showingSummary(lang, rows.length, start, shown.length)}</span>

@@ -5,11 +5,12 @@ file first.** It tells you what this project is, which documents to read in
 what order, and how to verify the real state of the system before changing
 anything.
 
-**Last verified:** 2026-12-08 — the whole stack re-verified live after the
-frontend moved to React: 14 containers, 22 migrations applied (0 pending, 0
-drifted), 10 projects, 749 vectors in 10 collections, the four registers
-seeded, `/health` answering, **1,036 Python tests + 157 JavaScript passing**,
-and a signed-in session driven end to end in a browser.
+**Last verified:** 2026-12-16 — with the stack up: 14 containers, 22
+migrations applied (0 pending, 0 drifted), 10 projects, 749 vectors in 10
+collections, `/health` answering, and **1,036 Python tests + 157 JavaScript
+passing**, none skipped. The `chat-api` image was then rebuilt and a
+signed-in session driven end to end in a browser: sign-in, project lock, a
+cited answer on PRJ-02, refresh, the knowledge base, and sign-out.
 Earlier state, still accurate — infra, full SPM schema (22 migrations,
 row-level security enabled), complete mock corpus, and **the entire
 ingestion pipeline built and run over all 58 documents**: discovery → OCR →
@@ -37,7 +38,7 @@ Run the whole thing, and check it:
 
 ```bash
 cd infra && docker compose up -d                    # everything, the app included → http://localhost:8000
-.venv/Scripts/python -m pytest tests/ -q            # expect 1023 passed
+.venv/Scripts/python -m pytest tests/ -q            # expect 1036 passed
 ```
 
 **On a machine that holds only a clone of this repository**, run
