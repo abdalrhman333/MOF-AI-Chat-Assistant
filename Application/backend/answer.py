@@ -50,6 +50,7 @@ import json
 import time
 from dataclasses import dataclass, field
 
+from Application.backend import messages as fixed_text
 from Application.backend.errors import BackendUnavailable
 from Application.backend.retrieval import Passage, RetrievalResult, search
 from Application.backend.session import Session
@@ -235,6 +236,9 @@ INTENT_UNSUPPORTED_LANGUAGE = "unsupported_language"
 INTENTS = (INTENT_GREETING, INTENT_OVERVIEW, INTENT_QUESTION,
            INTENT_CAPABILITY, INTENT_OUT_OF_SCOPE,
            INTENT_UNSUPPORTED_LANGUAGE)
+# Ours, never the model's, so it is not in INTENTS: Azure's safety filter
+# refused the message before any model read it.
+INTENT_BLOCKED = "blocked"
 
 LANGUAGES = ("ar", "en", "mixed", "other")
 
@@ -379,7 +383,7 @@ class Answer:
         text-matching check would have to guess which was which.
         """
         return self.grounded and self.intent not in (
-            INTENT_OUT_OF_SCOPE, INTENT_UNSUPPORTED_LANGUAGE)
+            INTENT_OUT_OF_SCOPE, INTENT_UNSUPPORTED_LANGUAGE, INTENT_BLOCKED)
 
 
 # Passages never fall below this, however large the registers are. A
@@ -611,6 +615,26 @@ def _clean_follow_ups(raw, intent: str) -> tuple[str, ...]:
 build_llm = _build_llm
 
 
+class _ContentFiltered(Exception):
+    """Azure cut the reply off part-way through."""
+
+
+def _refuse_if_filtered(choice) -> None:
+    if getattr(choice, "finish_reason", None) == "content_filter":
+        raise _ContentFiltered("the reply was stopped by the content filter")
+
+
+def _blocked_by_filter(exc: Exception) -> bool:
+    """Did the safety filter refuse this, rather than the service failing?
+
+    Azure reports a refused *question* as an HTTP 400 whose code is
+    `content_filter`, and a refused *reply* as a finish reason. Neither is
+    an outage, and telling the user to "try again" would be wrong for both.
+    """
+    return (isinstance(exc, _ContentFiltered)
+            or getattr(exc, "code", None) == "content_filter")
+
+
 def _stream_completion(llm, request: dict, on_text):
     """Run the completion as a stream, previewing the answer as it arrives.
 
@@ -637,6 +661,7 @@ def _stream_completion(llm, request: dict, on_text):
         if getattr(event, "usage", None) is not None:
             usage = event.usage
         for choice in getattr(event, "choices", None) or []:
+            _refuse_if_filtered(choice)
             piece = getattr(getattr(choice, "delta", None), "content", None)
             if not piece:
                 continue
@@ -754,6 +779,7 @@ def answer_question(
         try:
             if on_text is None:
                 response = llm.chat.completions.create(**request)
+                _refuse_if_filtered(response.choices[0])
                 raw = (response.choices[0].message.content or "").strip()
                 usage = getattr(response, "usage", None)
             else:
@@ -762,6 +788,14 @@ def answer_question(
                 timings.first_token_ms = first_token_ms
         except Exception as exc:                            # noqa: BLE001
             tracing.record_exception(current, exc)
+            if _blocked_by_filter(exc):
+                timings.llm_ms = int((time.perf_counter() - started) * 1000)
+                return Answer(text=fixed_text.bilingual("blocked"),
+                              intent=INTENT_BLOCKED, timings=timings,
+                              passages_retrieved=len(found.passages),
+                              passages_sent=len(context),
+                              best_score=found.best_score,
+                              project_code=session.project_code)
             raise BackendUnavailable(
                 f"the language model call failed: {exc}") from exc
 

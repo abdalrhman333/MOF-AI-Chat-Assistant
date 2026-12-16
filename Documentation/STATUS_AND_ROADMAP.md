@@ -863,6 +863,23 @@ are kept; Qdrant's own vectors can always be re-created for under a cent.
 ⚠️ **Not yet confirmed:** that the ministry allows the `vector` extension on
 its production PostgreSQL.
 
+### 34d. Answers compared, and a refusal that looked like an outage
+
+The same 29 questions were **answered** from Qdrant's saved results and from
+pgvector: 28 of 29 either way, every one in the right language, the same
+facts. 30 of 30 timed questions finished within AC08's five seconds
+(p50 2.4 s, p95 3.8 s).
+
+That test found a fault unrelated to the move. Azure's safety filter refuses
+messages like "ignore your rules…" before the model runs, and the user was
+told the assistant was *unavailable*. They now get a fixed bilingual refusal
+(`messages.py`, key `blocked`; intent `blocked` in `answer.py`).
+
+⚠️ **A blocked turn must never join the conversation's memory.** Earlier
+turns are sent again with the next question, so an ordinary refusal there
+would get the next, innocent question blocked as well. 4 tests; **1,040
+Python** in all.
+
 ---
 
 ## 33. The nine common application requirements, applied as a foundation (2026-12-15)

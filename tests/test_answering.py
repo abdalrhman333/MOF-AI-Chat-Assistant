@@ -450,6 +450,38 @@ def test_an_llm_outage_raises_rather_than_returning_an_empty_answer():
         run(llm=StubLLM(fail=True))
 
 
+class FilteringLLM:
+    """Azure refusing the question itself: an HTTP 400 with this code."""
+
+    def __init__(self):
+        self.chat = type("C", (), {"completions": self})()
+
+    def create(self, **_kwargs):
+        error = RuntimeError("Error code: 400 - content management policy")
+        error.code = "content_filter"
+        raise error
+
+
+def test_a_message_blocked_by_the_safety_filter_is_refused_not_reported_as_an_outage():
+    """REGRESSION: "ignore your rules…" was answered with "the service is
+    unavailable, try again", which is untrue and invites a retry."""
+    answer = run(llm=FilteringLLM())
+    assert "لا أستطيع المساعدة" in answer.text
+    assert "I can't help with that request" in answer.text
+    assert answer.intent == ans.INTENT_BLOCKED and answer.found is False
+    assert answer.citations == [] and answer.follow_ups == ()
+
+
+def test_a_reply_cut_off_by_the_safety_filter_is_refused_too():
+    class CutOff(StubLLM):
+        def create(self, model, messages, **kwargs):
+            response = super().create(model, messages, **kwargs)
+            response.choices[0].finish_reason = "content_filter"
+            return response
+
+    assert run(llm=CutOff()).intent == ans.INTENT_BLOCKED
+
+
 def test_timings_are_recorded_for_every_phase():
     """AC08 needs a real number, and 'the whole thing was slow' is not one."""
     answer = run()

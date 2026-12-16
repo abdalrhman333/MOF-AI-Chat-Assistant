@@ -1,6 +1,6 @@
 """The only user-facing strings the model does not write.
 
-There are two, and the list is short on purpose. Every reply to something a
+There are three, and the list is short on purpose. Every reply to something a
 user typed comes from the model, governed by the system prompt in
 `answer.py` — greetings, apologies, refusals and out-of-scope answers
 included. Nothing here classifies a message or decides how to respond to one.
@@ -14,6 +14,11 @@ reply in.
 
 **Why the outage message survives.** If the backend is unreachable, the
 model is exactly what we cannot call.
+
+**Why the blocked message exists.** Azure's safety filter can refuse a
+message before the model sees it ("ignore your rules…"), so the model
+cannot write that refusal either. It is bilingual because the model is also
+what detects the language.
 
 `text(key, language)` is the only entry point, so moving these into resource
 files the frontend also reads changes this module and nothing else.
@@ -31,7 +36,7 @@ MESSAGES: dict[str, dict[str, str]] = {
     # ⚠️ Every limit stated here is one the system actually enforces — the
     # welcome is a promise, and a promise the assistant then breaks is worse
     # than none. Each line maps to a rule:
-    #   this project only, cannot see others  -> AC09 gate + per-project index
+    #   this project only, cannot see others  -> AC09 gate + row-level security
     #   not from outside its sources          -> system prompt rule 1
     #   says so rather than guessing          -> system prompt rule 2
     #   never changes data                    -> read-only `spm_app` role
@@ -59,6 +64,12 @@ MESSAGES: dict[str, dict[str, str]] = {
     "unavailable": {
         ARABIC: "تعذّر الوصول إلى الخدمة مؤقتاً. يُرجى المحاولة مرة أخرى.",
         ENGLISH: "The service is temporarily unavailable. Please try again.",
+    },
+    "blocked": {
+        ARABIC: "لا أستطيع المساعدة في هذا الطلب. يُرجى طرح سؤال عن هذا "
+                "المشروع، أو إعادة صياغة سؤالك.",
+        ENGLISH: "I can't help with that request. Please ask about this "
+                 "project, or rephrase your question.",
     },
 }
 

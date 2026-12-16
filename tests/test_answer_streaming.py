@@ -104,6 +104,23 @@ def test_streaming_and_not_streaming_produce_the_same_answer():
            (normal.language, normal.intent)
 
 
+def test_a_stream_cut_off_by_the_safety_filter_ends_in_the_refusal():
+    """The preview may already show half a reply; what the page is left with
+    is the final answer, and that must be the refusal."""
+    class CutOff(StreamingLLM):
+        def create(self, **kwargs):
+            for event in super().create(**kwargs):
+                yield event
+                break
+            last = _chunk("")
+            last.choices[0].finish_reason = "content_filter"
+            yield last
+
+    answer, _ = run(CutOff())
+    assert answer.intent == ans.INTENT_BLOCKED
+    assert "I can't help with that request" in answer.text
+
+
 def test_the_pieces_joined_are_the_answer():
     """What the reader watched and what they are left with must match."""
     answer, pieces = run(StreamingLLM())

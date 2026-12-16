@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 
 from Application.backend import messages
 from Application.backend.answer import (
+    INTENT_BLOCKED,
     INTENT_CAPABILITY,
     INTENT_GREETING,
     INTENT_OUT_OF_SCOPE,
@@ -71,10 +72,13 @@ OUTCOME_BY_INTENT = {
     INTENT_QUESTION: OUTCOME_ANSWERED,
     INTENT_OUT_OF_SCOPE: OUTCOME_OUT_OF_SCOPE,
     INTENT_UNSUPPORTED_LANGUAGE: OUTCOME_REJECTED_LANGUAGE,
+    INTENT_BLOCKED: OUTCOME_OUT_OF_SCOPE,
 }
 
 # Which intents leave something a later follow-up could refer to. A greeting
 # does not: "why?" after "hello" must not anchor on "hello".
+# ⚠️ INTENT_BLOCKED must never be added. These turns are sent again with the
+# next question, so a blocked message here would get that one blocked too.
 TOPICAL_INTENTS = (INTENT_OVERVIEW, INTENT_QUESTION, INTENT_OUT_OF_SCOPE)
 
 

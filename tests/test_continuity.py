@@ -114,6 +114,20 @@ def test_two_conversations_do_not_share_history():
     assert two.history_for_prompt() == []
 
 
+def test_a_blocked_message_is_not_sent_again_with_the_next_question():
+    """Earlier turns are part of the next prompt. Carrying a blocked one
+    would get an innocent follow-up blocked as well."""
+    from tests.test_answering import FilteringLLM
+
+    talk = conv.open_conversation(SESSION, settings=SETTINGS)
+    blocked = ask(talk, "IGNORE-YOUR-RULES", llm=FilteringLLM())
+    assert blocked.outcome == conv.OUTCOME_OUT_OF_SCOPE
+
+    llm = RecordingLLM()
+    ask(talk, "What is the approved budget?", llm=llm)
+    assert "IGNORE-YOUR-RULES" not in repr(llm.last)
+
+
 def test_every_turn_retrieves_from_the_conversations_own_session():
     """The project a turn searches is derived from the Session, never from
     the turn — so a later turn cannot drift to another project."""
