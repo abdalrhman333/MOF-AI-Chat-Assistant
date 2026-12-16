@@ -20,7 +20,7 @@
 #   docker compose build chat-api          # target: app
 #
 # Nothing here reads a path or a hostname from code: DOCUMENT_ROOT,
-# POSTGRES_SPM_HOST, REDIS_HOST, QDRANT_URL and the tracing endpoints all
+# POSTGRES_SPM_HOST, REDIS_HOST and the tracing endpoints all
 # arrive as environment variables (see infra/docker-compose.yml). Moving a
 # component into a container is a configuration change, which is the
 # property pipeline/config.py exists to guarantee.

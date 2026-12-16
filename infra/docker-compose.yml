@@ -20,7 +20,11 @@ services:
   # Postgres — SPM project entity data (demo: filled directly, no live SPM API)
   # ===========================================================================
   postgres-spm:
-    image: postgres:16-alpine
+    # PostgreSQL 16 with the pgvector extension. The document vectors live
+    # here too (migration 023), not in a separate vector database.
+    # The version AND the Debian release are pinned: text sort order comes
+    # from the operating system, so letting it float could corrupt indexes.
+    image: pgvector/pgvector:0.8.7-pg16-trixie
     container_name: mof-postgres-spm
     restart: unless-stopped
     environment:
@@ -30,7 +34,9 @@ services:
     ports:
       - "${POSTGRES_SPM_PORT}:5432"
     volumes:
-      - ${DATA_ROOT}/postgres-spm:/var/lib/postgresql/data
+      # A new folder, not `postgres-spm`: that one was written by the Alpine
+      # image, whose text sorting differs. Never point this image at it.
+      - ${DATA_ROOT}/postgres-spm-pgvector:/var/lib/postgresql/data
       - ./postgres-spm/init:/docker-entrypoint-initdb.d
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_SPM_USER} -d ${POSTGRES_SPM_DB}"]
@@ -40,7 +46,8 @@ services:
     networks: [mof-net]
 
   # ===========================================================================
-  # Qdrant — vector DB, one index per project
+  # Qdrant — RETIRED. The vectors moved to postgres-spm (migration 023) and
+  # nothing reads this any more. Kept only as a way back; safe to remove.
   # ===========================================================================
   qdrant:
     image: qdrant/qdrant:latest
@@ -299,7 +306,6 @@ services:
       DOCUMENT_ROOT: /data
       POSTGRES_SPM_HOST: postgres-spm
       REDIS_HOST: redis
-      QDRANT_URL: http://qdrant:6333
       PYTHONIOENCODING: utf-8
     volumes:
       # Read-only: the pipeline only ever reads the corpus. A worker that
@@ -310,8 +316,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      qdrant:
-        condition: service_started
     healthcheck:
       # `celery inspect ping` asks the running worker to answer over the
       # broker. A worker whose process is alive but whose consumer has
@@ -389,7 +393,6 @@ services:
       # the container itself.
       POSTGRES_SPM_HOST: postgres-spm
       REDIS_HOST: redis
-      QDRANT_URL: http://qdrant:6333
       OTLP_TRACES_ENDPOINT: http://grafana-lgtm:4318/v1/traces
       # Langfuse listens on 3000 inside the network; 3001 is only its host port.
       LANGFUSE_OTLP_ENDPOINT: http://langfuse-web:3000/api/public/otel/v1/traces
@@ -405,8 +408,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      qdrant:
-        condition: service_started
       # Deliberately NOT langfuse-web or grafana-lgtm. Tracing fails open:
       # a tracing outage must never stop an answer, and a startup dependency
       # on it would make exactly that happen.

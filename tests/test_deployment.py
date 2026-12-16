@@ -73,7 +73,7 @@ def test_the_app_listens_on_all_interfaces_inside_the_container():
 # It finds its dependencies by service name
 # ---------------------------------------------------------------------------
 
-HOST_SETTINGS = ("POSTGRES_SPM_HOST", "REDIS_HOST", "QDRANT_URL",
+HOST_SETTINGS = ("POSTGRES_SPM_HOST", "REDIS_HOST",
                  "OTLP_TRACES_ENDPOINT", "LANGFUSE_OTLP_ENDPOINT")
 
 

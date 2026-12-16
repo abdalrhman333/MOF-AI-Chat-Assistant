@@ -203,8 +203,7 @@ def do_index(project: str | None = None) -> dict:
     def work():
         report = indexer.run(project=project, progress=_progress("index"))
         return {"indexed": len(report.indexed), "failed": len(report.failed),
-                "chunks": report.chunks, "tokens": report.tokens,
-                "collections_created": report.collections_created}
+                "chunks": report.chunks, "tokens": report.tokens}
     return _run_stage("index", work)
 
 

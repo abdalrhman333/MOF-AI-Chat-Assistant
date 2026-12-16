@@ -5,17 +5,18 @@ file first.** It tells you what this project is, which documents to read in
 what order, and how to verify the real state of the system before changing
 anything.
 
-**Last verified:** 2026-12-16 — with the stack up: 14 containers, 22
-migrations applied (0 pending, 0 drifted), 10 projects, 749 vectors in 10
-collections, `/health` answering, and **1,036 Python tests + 157 JavaScript
+**Last verified:** 2026-12-16 — after the vectors moved from Qdrant into
+Postgres (§34): 14 containers, 23 migrations applied (0 pending, 0
+drifted), 10 projects, 749 vectors in `document_chunks`, `/health`
+answering, and **1,036 Python tests + 157 JavaScript
 passing**, none skipped. The `chat-api` image was then rebuilt and a
 signed-in session driven end to end in a browser: sign-in, project lock, a
 cited answer on PRJ-02, refresh, the knowledge base, and sign-out.
-Earlier state, still accurate — infra, full SPM schema (22 migrations,
+Earlier state, still accurate — infra, full SPM schema (23 migrations,
 row-level security enabled), complete mock corpus, and **the entire
 ingestion pipeline built and run over all 58 documents**: discovery → OCR →
-chunk → embed → index, ending in **678 vectors across 9 per-project Qdrant
-collections**. Retrieval quality is measured, not guessed
+chunk → embed → store, the vectors living in **Postgres (pgvector)** under
+the same row-level security as everything else. Retrieval quality is measured, not guessed
 (`evaluation/`). `Application/` holds the AC09 session gate, grounded
 answering over RAG + live SPM, the whole conversational layer (AC01–AC05,
 AC07), **an HTTP layer, demo sign-in and the full UI** — so the system runs
@@ -179,7 +180,8 @@ docker ps --format "table {{.Names}}\t{{.Status}}"
 ```
 
 Expected containers (project name `mof-enjaz-chatbot`, network `mof-net`):
-`mof-postgres-spm`, `mof-qdrant`, `mof-redis`, `mof-langfuse-postgres`,
+`mof-postgres-spm` (the vectors live here too), `mof-qdrant` (**retired** —
+nothing reads it, kept as a way back, §34), `mof-redis`, `mof-langfuse-postgres`,
 `mof-langfuse-clickhouse`, `mof-langfuse-redis`, `mof-langfuse-minio`,
 `mof-langfuse-worker`, `mof-langfuse-web`, `mof-grafana-lgtm`,
 `mof-portainer`, plus the application code: the ingestion pipeline
@@ -204,7 +206,7 @@ find "/d/MOF_DataSample" -maxdepth 1 -type d
 ```
 
 ```bash
-python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 22 applied, 0 pending, 0 drifted
+python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 23 applied, 0 pending, 0 drifted
 ```
 
 Stages 0 and 1 have run: every `document_links` row carries a real SHA-256
@@ -270,8 +272,8 @@ still starting at that moment, so a full run retries a stage that cannot
 fails at once.
 
 **Is it healthy?** One command answers the operational questions —
-when ingestion last succeeded, whether anything failed, and whether Qdrant
-still agrees with Postgres. **Exit 0 healthy, 1 needs attention**, so it
+when ingestion last succeeded, whether anything failed, and whether every
+indexed document really has its vectors. **Exit 0 healthy, 1 needs attention**, so it
 works as a cron check without parsing the output.
 
 It judges the schedule by the **last recorded full run**, kept in Redis by
@@ -290,10 +292,9 @@ docker compose exec pipeline-worker python -m pipeline.status --json
 #   last success: 2026-09-14 12:42 UTC (0 min ago) — ok
 ```
 
-The Postgres↔Qdrant comparison is the part nothing else does: the two are
-written in one per-document transaction but are separate systems, so a
-worker killed between the Qdrant upsert and the Postgres commit leaves them
-disagreeing while every stage still reports no work left.
+A document's vectors and its 'indexed' status are saved in one transaction,
+so the pipeline cannot leave them disagreeing. The vector count is checked
+anyway, because a manual edit or a partial restore still could.
 
 A healthy no-op run looks like this — every stage reporting nothing to do:
 
@@ -316,15 +317,12 @@ A healthy no-op run looks like this — every stage reporting nothing to do:
 | `file_path is absolute … run pipeline.scanner` | A row predating the relative-path fix. One scan repairs it |
 | `"ok": false` with a stage `error` | That stage raised; the later stages still ran. Check `error_message` in `document_links` |
 
-**Seeing the vectors.** Qdrant's dashboard
-(http://localhost:6333/dashboard) loads *without* a key while its API
-returns 401, so an unauthenticated dashboard looks broken rather than
-locked. Paste `QDRANT_API_KEY` into its **API Key** box. Or from the
-terminal, with nothing typed:
+**Seeing the vectors.** They are ordinary rows in `document_chunks`, so
+DBeaver shows them, or:
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -c "from qdrant_client import QdrantClient; from pipeline.config import get_settings; s=get_settings(); q=QdrantClient(url=s.qdrant.url, api_key=s.qdrant.api_key); [print(f'{c.name:<26} {q.count(c.name).count:>4}') for c in q.get_collections().collections]"
-# expect 10 collections, 749 points
+MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
+# expect 10 projects, 749 rows in total
 ```
 
 **Python environment** — use the project venv, never system Python:

@@ -452,7 +452,7 @@ These cost real time to learn. All are recorded in full in
 
 ```bash
 docker compose ps                                            # 14 containers
-python infra/postgres-spm/apply_migrations.py --status        # 22 applied, 0 drifted
+python infra/postgres-spm/apply_migrations.py --status        # 23 applied, 0 drifted
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pytest tests/ -q    # 1023 passed
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.status     # exit 0, HEALTHY
 ```

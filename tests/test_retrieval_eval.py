@@ -14,8 +14,8 @@ possible here and all three are silent:
   3. **The reference set has drifted from the corpus.** A renamed document
      scores zero forever and reads exactly like a retrieval regression.
 
-Nothing here calls a paid API or touches the live vector store: the
-embedder and Qdrant are stubbed, and the corpus check is fed a fake cursor.
+Nothing here calls a paid API or touches the database: the
+embedder and the store are stubbed, and the corpus check is fed a fake cursor.
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ import json
 
 import pytest
 
+from Application.backend.retrieval import Passage
 from evaluation import dataset as ds
 from evaluation import retrieval_eval as ev
 from pipeline.config import get_settings
@@ -70,32 +71,21 @@ class ExplodingEmbedder:
         raise AssertionError("a dry run must not embed anything")
 
 
-class StubPoint:
-    def __init__(self, filename, score, section=""):
-        self.score = score
-        self.payload = {"filename": filename, "section": section}
-
-
-class StubResponse:
-    def __init__(self, points):
-        self.points = points
-
-
-class StubQdrant:
-    """Maps collection name -> ordered filenames it returns."""
+class StubStore:
+    """Maps project code -> ordered filenames it returns."""
 
     def __init__(self, results: dict[str, list[str]], fail: set[str] | None = None):
         self.results, self.fail = results, fail or set()
         self.queried = []
 
-    def query_points(self, collection_name, query, limit, with_payload=True):
-        self.queried.append(collection_name)
-        if collection_name in self.fail:
-            raise ConnectionError("qdrant is down")
-        names = self.results.get(collection_name, [])[:limit]
-        return StubResponse([
-            StubPoint(n, round(0.9 - 0.05 * i, 3)) for i, n in enumerate(names)
-        ])
+    def search(self, project_code, vector, limit):
+        self.queried.append(project_code)
+        if project_code in self.fail:
+            raise ConnectionError("vector search is down")
+        names = self.results.get(project_code, [])[:limit]
+        return [Passage(rank=i + 1, score=round(0.9 - 0.05 * i, 3), filename=n,
+                        doc_type="", page=None, section="", text="")
+                for i, n in enumerate(names)]
 
 
 class StubCursor:
@@ -394,7 +384,7 @@ def full_run(tmp_path, questions, corpus_docs, results, **kwargs):
     data = ds.load(write_set(tmp_path, questions))
     conn = StubConn(sorted({d[0] for d in corpus_docs}), corpus_docs)
     return ev.run(dataset=data, connection=conn, settings=get_settings(),
-                  embedder=StubEmbedder(), qdrant=StubQdrant(results), **kwargs)
+                  embedder=StubEmbedder(), store=StubStore(results), **kwargs)
 
 
 def test_a_full_run_scores_every_question(tmp_path):
@@ -402,7 +392,7 @@ def test_a_full_run_scores_every_question(tmp_path):
         tmp_path,
         [q("a", expect=("hit.docx",)), q("b", expect=("miss.docx",))],
         [("PRJ-01", "hit.docx"), ("PRJ-01", "miss.docx")],
-        {"project_PRJ-01": ["other.docx", "hit.docx"]},
+        {"PRJ-01": ["other.docx", "hit.docx"]},
     )
     assert len(report.scored) == 2
     assert report.outcomes[0].rank == 2
@@ -411,22 +401,21 @@ def test_a_full_run_scores_every_question(tmp_path):
 
 
 def test_the_search_stays_inside_the_question_s_own_project(tmp_path):
-    """AC09 applies to the harness too — there is no shared index, and the
-    collection name must come from settings rather than being assembled."""
+    """AC09 applies to the harness too."""
     data = ds.load(write_set(tmp_path, [q("a", project="PRJ-05")]))
     conn = StubConn(["PRJ-05"], [("PRJ-05", "a.docx")])
-    qdrant = StubQdrant({"project_PRJ-05": ["a.docx"]})
+    store = StubStore({"PRJ-05": ["a.docx"]})
     ev.run(dataset=data, connection=conn, settings=get_settings(),
-           embedder=StubEmbedder(), qdrant=qdrant)
-    assert qdrant.queried == ["project_PRJ-05"]
+           embedder=StubEmbedder(), store=store)
+    assert store.queried == ["PRJ-05"]
 
 
 def test_a_failed_search_is_recorded_per_question_not_fatal(tmp_path):
     data = ds.load(write_set(tmp_path, [q("a"), q("b", project="PRJ-02")]))
     conn = StubConn(["PRJ-01", "PRJ-02"], [("PRJ-01", "a.docx"), ("PRJ-02", "a.docx")])
-    qdrant = StubQdrant({"project_PRJ-01": ["a.docx"]}, fail={"project_PRJ-02"})
+    store = StubStore({"PRJ-01": ["a.docx"]}, fail={"PRJ-02"})
     report = ev.run(dataset=data, connection=conn, settings=get_settings(),
-                    embedder=StubEmbedder(), qdrant=qdrant)
+                    embedder=StubEmbedder(), store=store)
     assert len(report.scored) == 1 and len(report.errors) == 1
     assert "ConnectionError" in report.errors[0].error
 
@@ -436,7 +425,7 @@ def test_a_dry_run_embeds_nothing(tmp_path):
     data = ds.load(write_set(tmp_path, [q()]))
     conn = StubConn(["PRJ-01"], [("PRJ-01", "a.docx")])
     report = ev.run(dataset=data, connection=conn, settings=get_settings(),
-                    dry_run=True, embedder=ExplodingEmbedder(), qdrant=None)
+                    dry_run=True, embedder=ExplodingEmbedder(), store=None)
     assert report.dry_run and report.questions_planned == 1 and not report.outcomes
 
 
@@ -444,7 +433,7 @@ def test_search_depth_defaults_to_the_deepest_recall_cutoff(tmp_path):
     """A shallower search would report a recall the query never had the
     chance to achieve."""
     report = full_run(tmp_path, [q()], [("PRJ-01", "a.docx")],
-                      {"project_PRJ-01": ["a.docx"]})
+                      {"PRJ-01": ["a.docx"]})
     assert report.search_limit == max(get_settings().evaluation.recall_at)
 
 
@@ -452,7 +441,7 @@ def test_filtering_by_project_and_language(tmp_path):
     questions = [q("a", project="PRJ-01", lang="ar"),
                  q("b", project="PRJ-02", lang="en")]
     docs = [("PRJ-01", "a.docx"), ("PRJ-02", "a.docx")]
-    results = {"project_PRJ-01": ["a.docx"], "project_PRJ-02": ["a.docx"]}
+    results = {"PRJ-01": ["a.docx"], "PRJ-02": ["a.docx"]}
     assert full_run(tmp_path, questions, docs, results,
                     project="PRJ-01").questions_planned == 1
     assert full_run(tmp_path, questions, docs, results,
@@ -466,7 +455,7 @@ def test_a_filter_matching_nothing_is_an_error_not_a_perfect_score(tmp_path):
     conn = StubConn(["PRJ-01"], [("PRJ-01", "a.docx")])
     with pytest.raises(ValueError, match="no questions match"):
         ev.run(dataset=data, connection=conn, settings=get_settings(),
-               project="PRJ-99", embedder=StubEmbedder(), qdrant=StubQdrant({}))
+               project="PRJ-99", embedder=StubEmbedder(), store=StubStore({}))
 
 
 # ---------------------------------------------------------------------------
@@ -477,7 +466,7 @@ def test_the_report_names_the_documents_a_miss_returned_instead(tmp_path):
     """A miss is only actionable if you can see what came back instead."""
     report = full_run(tmp_path, [q("a", expect=("wanted.docx",))],
                       [("PRJ-01", "wanted.docx")],
-                      {"project_PRJ-01": ["wrong.docx"]})
+                      {"PRJ-01": ["wrong.docx"]})
     text = ev.format_report(report)
     assert "wanted.docx" in text and "wrong.docx" in text
 
@@ -485,7 +474,7 @@ def test_the_report_names_the_documents_a_miss_returned_instead(tmp_path):
 def test_the_json_shape_carries_per_question_ranks(tmp_path):
     report = full_run(tmp_path, [q("a", expect=("hit.docx",))],
                       [("PRJ-01", "hit.docx")],
-                      {"project_PRJ-01": ["x.docx", "hit.docx"]})
+                      {"PRJ-01": ["x.docx", "hit.docx"]})
     payload = ev.to_dict(report)
     assert payload["results"][0]["rank"] == 2
     assert payload["mrr"] == pytest.approx(0.5)

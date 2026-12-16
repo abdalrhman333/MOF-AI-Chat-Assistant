@@ -1,4 +1,4 @@
-"""Stages 2 and 3 — chunk, embed, and index into per-project collections.
+"""Stages 2 and 3 — chunk, embed, and store the vectors in Postgres (pgvector).
 
 **One module, not two.** `NEXT_BUILD_PIPELINE.md` describes chunk+embed and
 index as separate stages, and that split does not survive contact with what
@@ -9,29 +9,26 @@ inventing a temporary table whose only purpose is to bridge two modules. An
 embedding that isn't persisted is money spent and thrown away, so the paid
 step and the durable write belong in the same per-document transaction.
 
-Isolation is the whole point of the output shape. Each project gets its own
-Qdrant collection (`project_<code>`), so a session scoped to one project
-**cannot** query another's vectors — there is no shared index to misfilter
-(`SOLUTION_ARCHITECTURE.md` §4.2). `project_code` is carried in every
-payload as well, redundantly and on purpose: a wrong-collection query still
-cannot pass as correct.
+Every chunk carries its project code, and row-level security on
+`document_chunks` is what keeps a chat session inside its own project
+(`SOLUTION_ARCHITECTURE.md` §4.2). This pipeline writes as the owner role,
+which legitimately reaches every project.
 
 Three correctness rules, each of which is a silent-wrong-answer bug if
 broken:
 
-  1. **Point IDs are deterministic** — `uuid5` over
-     `document_link_id:chunk_index`. Re-running upserts in place instead of
-     duplicating, which is what makes "idempotent" true for vectors and not
-     just for rows.
+  1. **A document's vectors and its 'indexed' status are one transaction.**
+     Both are saved or neither is, so the table can never hold half a
+     document or disagree with the row that describes it.
   2. **Old vectors are deleted before new ones are written.** If an edited
-     document produces *fewer* chunks than before, the surplus points from
+     document produces *fewer* chunks than before, the surplus rows from
      the previous version would survive and keep being retrieved — stale
      content answering current questions, with nothing anywhere reporting
      an error.
   3. **`chunk.text` is embedded, not `chunk.body`.** The breadcrumb is what
      makes the vector mean anything: "SAR 4.2M was allocated" is nearly
      meaningless, "Budget Report > Financial Summary > SAR 4.2M was
-     allocated" encodes what the text is about (§4.6). The payload still
+     allocated" encodes what the text is about (§4.6). The stored row
      carries `body` for display, so citations read cleanly.
 """
 from __future__ import annotations
@@ -39,17 +36,12 @@ from __future__ import annotations
 import argparse
 import sys
 import time
-import uuid
 from dataclasses import dataclass, field
 
 from pipeline.chunker import Chunk, chunk_markdown
 from pipeline.config import Settings, get_settings
 from pipeline.db import admin_connection
 from pipeline.locking import AlreadyRunning, optional_stage_lock
-
-# Fixed namespace: point IDs must stay stable across runs and machines, so
-# this must never be regenerated. Changing it orphans every existing vector.
-POINT_NAMESPACE = uuid.UUID("6f3e7c02-2a4b-5d18-9c77-1b0e5a9f4d33")
 
 
 @dataclass(frozen=True)
@@ -77,8 +69,6 @@ class IndexReport:
     candidates: list[str] = field(default_factory=list)
     indexed: list[tuple[str, int]] = field(default_factory=list)
     failed: list[tuple[str, str]] = field(default_factory=list)
-    collections_created: list[str] = field(default_factory=list)
-    stale_deleted: int = 0
     chunks: int = 0
     tokens: int = 0
     seconds: float = 0.0
@@ -174,85 +164,37 @@ def embed(chunks: list[Chunk], settings: Settings, client) -> list[list[float]]:
 
 
 # ---------------------------------------------------------------------------
-# Qdrant
-# ---------------------------------------------------------------------------
-
-def build_qdrant(settings: Settings):
-    from qdrant_client import QdrantClient
-
-    return QdrantClient(url=settings.qdrant.url, api_key=settings.qdrant.api_key)
-
-
-def point_id(document_link_id: int, chunk_index: int) -> str:
-    """Stable across runs and machines, so a re-run upserts in place."""
-    return str(uuid.uuid5(POINT_NAMESPACE, f"{document_link_id}:{chunk_index}"))
-
-
-def ensure_collection(qdrant, settings: Settings, project_code: str) -> tuple[str, bool]:
-    """Return (collection_name, was_created).
-
-    Vector size and distance come from settings, never literals — the size
-    is fixed by the embedding model (1536), and changing the model means
-    recreating every collection (`SOLUTION_ARCHITECTURE.md` §4.1).
-    """
-    from qdrant_client import models
-
-    name = settings.qdrant.collection_for(project_code)
-    if qdrant.collection_exists(name):
-        return name, False
-    qdrant.create_collection(
-        name,
-        vectors_config=models.VectorParams(
-            size=settings.qdrant.vector_size,
-            distance=models.Distance[settings.qdrant.distance.upper()],
-        ),
-    )
-    return name, True
-
-
-def delete_existing(qdrant, collection: str, document_link_id: int) -> None:
-    """Drop this document's previous vectors before writing new ones.
-
-    Upserting alone is not enough: identical chunk indices overwrite, but a
-    document that now yields fewer chunks leaves its surplus points behind,
-    and they keep being retrieved. See module docstring rule 2.
-    """
-    from qdrant_client import models
-
-    qdrant.delete(
-        collection_name=collection,
-        points_selector=models.FilterSelector(
-            filter=models.Filter(must=[models.FieldCondition(
-                key="document_link_id",
-                match=models.MatchValue(value=document_link_id),
-            )])
-        ),
-    )
-
-
-def build_points(doc: PendingDocument, chunks: list[Chunk], vectors: list[list[float]]):
-    """Payload schema is a CONTRACT — SOLUTION_ARCHITECTURE.md §4.7.
-    Changing it means re-indexing the entire corpus."""
-    from qdrant_client import models
-
-    return [
-        models.PointStruct(
-            id=point_id(doc.id, chunk.chunk_index),
-            vector=vector,
-            payload=chunk.to_payload(
-                project_code=doc.project_code,   # redundant by design (§4.2)
-                document_link_id=doc.id,
-                filename=doc.filename,
-                doc_type=doc.doc_type,
-            ),
-        )
-        for chunk, vector in zip(chunks, vectors)
-    ]
-
-
-# ---------------------------------------------------------------------------
 # Persistence
 # ---------------------------------------------------------------------------
+
+_INSERT_CHUNK = """
+    INSERT INTO document_chunks
+        (document_link_id, project_code, chunk_index, embedding,
+         text, page, section, char_start, char_end, has_table)
+    VALUES (%s, %s, %s, %s::vector, %s, %s, %s, %s, %s, %s)
+"""
+
+
+def to_vector(values: list[float]) -> str:
+    """pgvector's text form, `[0.1,0.2,...]`. Cast with `::vector` in SQL.
+
+    The driver already sends text safely as a parameter, so this one line
+    is all that is needed — not another library.
+    """
+    return "[" + ",".join(map(str, values)) + "]"
+
+
+def store_chunks(cursor, doc: PendingDocument, chunks: list[Chunk],
+                 vectors: list[list[float]]) -> None:
+    """Replace this document's chunks. The delete comes first — rule 2."""
+    cursor.execute("DELETE FROM document_chunks WHERE document_link_id = %s", (doc.id,))
+    cursor.executemany(_INSERT_CHUNK, [
+        (doc.id, doc.project_code, chunk.chunk_index, to_vector(vector),
+         chunk.body, chunk.page, chunk.section or "",
+         chunk.char_start, chunk.char_end, chunk.has_table)
+        for chunk, vector in zip(chunks, vectors)
+    ])
+
 
 def _mark_indexed(cursor, doc: PendingDocument, chunk_count: int) -> None:
     cursor.execute(
@@ -282,14 +224,13 @@ def run(
     settings: Settings | None = None,
     connection=None,
     embedder=None,
-    qdrant=None,
     progress=None,
 ) -> IndexReport:
     """Run Stages 2+3.
 
-    `connection`, `embedder` and `qdrant` are injectable so tests can use a
-    rolled-back transaction and stubs — the whole write path is exercised
-    against the real schema without a paid call or a live vector store.
+    `connection` and `embedder` are injectable so tests can use a rolled-back
+    transaction and a stub — the whole write path, vectors included, is
+    exercised against the real schema without a paid call.
     """
     settings = settings or get_settings()
     if retry_failed is None:
@@ -297,14 +238,14 @@ def run(
 
     if connection is not None:
         return _run_with(connection, settings, project, dry_run, limit,
-                         retry_failed, embedder, qdrant, progress, owns=False)
+                         retry_failed, embedder, progress, owns=False)
     with admin_connection() as conn:
         return _run_with(conn, settings, project, dry_run, limit,
-                         retry_failed, embedder, qdrant, progress, owns=True)
+                         retry_failed, embedder, progress, owns=True)
 
 
 def _run_with(conn, settings, project, dry_run, limit, retry_failed,
-              embedder, qdrant, progress, owns: bool) -> IndexReport:
+              embedder, progress, owns: bool) -> IndexReport:
     report = IndexReport(dry_run=dry_run)
     started = time.time()
 
@@ -326,7 +267,6 @@ def _run_with(conn, settings, project, dry_run, limit, retry_failed,
         return report
 
     embedder = embedder or build_embedder(settings)
-    qdrant = qdrant or build_qdrant(settings)
 
     for doc in pending:
         try:
@@ -334,22 +274,19 @@ def _run_with(conn, settings, project, dry_run, limit, retry_failed,
             if not chunks:
                 raise RuntimeError("chunker produced no chunks from stored markdown")
 
-            collection, created = ensure_collection(qdrant, settings, doc.project_code)
-            if created:
-                report.collections_created.append(collection)
-
             vectors = embed(chunks, settings, embedder)
             if len(vectors) != len(chunks):
                 raise RuntimeError(
                     f"vector/chunk mismatch: {len(vectors)} vs {len(chunks)}"
                 )
 
-            delete_existing(qdrant, collection, doc.id)
-            report.stale_deleted += 1
-            qdrant.upsert(collection_name=collection,
-                          points=build_points(doc, chunks, vectors))
+            # A nested transaction (savepoint): if storing fails, this
+            # document keeps its previous chunks, and the connection stays
+            # usable to record the failure below.
+            with conn.transaction():
+                store_chunks(cursor, doc, chunks, vectors)
+                _mark_indexed(cursor, doc, len(chunks))
 
-            _mark_indexed(cursor, doc, len(chunks))
             report.indexed.append((doc.label, len(chunks)))
             report.chunks += len(chunks)
             report.tokens += sum(c.token_count for c in chunks)
@@ -396,8 +333,6 @@ def format_report(report: IndexReport, list_files: bool = False) -> str:
             f"  failed     : {len(report.failed)}",
             f"  elapsed    : {report.seconds}s",
         ]
-        if report.collections_created:
-            lines.append(f"  collections created: {', '.join(report.collections_created)}")
         if report.failed:
             lines.append("")
             lines.append("  FAILED (status='failed', error recorded; re-run retries them):")
@@ -413,7 +348,7 @@ def main(argv: list[str] | None = None) -> int:
             pass
 
     parser = argparse.ArgumentParser(
-        description="Stages 2+3 — chunk, embed, and index into per-project collections."
+        description="Stages 2+3 — chunk, embed, and store the vectors in Postgres."
     )
     parser.add_argument("--project", help="Only this project code.")
     parser.add_argument("--dry-run", action="store_true",

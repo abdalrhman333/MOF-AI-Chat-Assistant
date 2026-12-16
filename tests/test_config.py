@@ -112,19 +112,6 @@ def test_broker_and_result_backend_use_different_databases():
     assert settings.celery.broker_url != settings.celery.result_backend
 
 
-def test_qdrant_collection_names_are_prefixed_per_project():
-    """Isolation is topological — one collection per project (§4.2)."""
-    qdrant = get_settings().qdrant
-    assert qdrant.collection_for("PRJ-03") == "project_PRJ-03"
-    assert qdrant.collection_for("TEST-PROJECT") == "project_TEST-PROJECT"
-
-
-def test_vector_size_matches_the_embedding_model():
-    """1536 is fixed by text-embedding-3-small. Changing it means
-    recreating every collection, so it must not drift silently."""
-    assert get_settings().qdrant.vector_size == 1536
-
-
 def test_settings_are_cached_per_process():
     assert get_settings() is get_settings()
 

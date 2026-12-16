@@ -7,8 +7,8 @@ behind that, and only one of them is here:
 
   | Layer                         | Enforced by            | Can it be forgotten? |
   |-------------------------------|------------------------|----------------------|
-  | One Qdrant collection/project | infrastructure         | no — no shared index |
   | Row-level security            | the database           | no — fail-closed     |
+  | Every search takes a Session  | `retrieval.py`         | no — by signature    |
   | **Is this project theirs?**   | **this module**        | **yes. Hence tests** |
 
 **Row-level security does not answer the third question and cannot.** It

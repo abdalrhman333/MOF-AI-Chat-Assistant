@@ -33,16 +33,12 @@ UC3 feed requires but we have not built yet are marked 🔶.
 │  projects · phases · milestones · deliverables · risks · issues     │
 │  change_requests · document_links · document_content                │
 │  users · project_assignments · change_events · ref_lookups          │
+│  document_chunks : vector(1536) — written by extract→chunk→embed    │
 │  Row-Level Security: one project per transaction, SELECT-only role  │
-└──────────────────────────┬──────────────────────────────────────────┘
-                           │  extract → chunk → embed
-                           ▼
-┌─ Qdrant — one collection per project ───────────────────────────────┐
-│  project_<code> : vector(1536) + payload                            │
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-**Two stores, one boundary.** Structured facts answer "what is the budget";
+**One store, one boundary.** Structured facts answer "what is the budget";
 document passages answer "what did the charter say". Both are filtered by
 project before the model sees anything.
 
@@ -532,12 +528,12 @@ unchanged corpus is never re-billed.
 
 ---
 
-## 4. Vector store (Qdrant) — not in the Excel, required by the solution
+## 4. Document vectors (`document_chunks`) — not in the Excel, required by the solution
 
-One collection per project: `project_<projectCode>`. Cross-project retrieval
-is not filtered out — it is not addressable.
+One table in the same Postgres (pgvector). Row-level security limits every
+read to the session's project.
 
-| Payload field | Type | Source |
+| Column | Type | Source |
 |---|---|---|
 | `text` | string | chunk body |
 | `page` | int | OCR page number |
@@ -546,9 +542,7 @@ is not filtered out — it is not addressable.
 | `char_start` / `char_end` | int | offsets into `document_content.markdown` |
 | `has_table` | bool | chunk contains a table |
 | `document_link_id` | int | → `document_links.id` |
-| `project_code` | string | redundant by design — a second check |
-| `filename` | string | citation display |
-| `doc_type` | string | citation display |
+| `project_code` | string | → `document_links.project_code`; what row-level security filters on |
 
 Vector: **1536 dimensions**, cosine, `text-embedding-3-S`.
 
@@ -558,7 +552,7 @@ Vector: **1536 dimensions**, cosine, `text-embedding-3-S`.
 
 ### Already built ✅
 `projects` · `users` · `project_assignments` · `document_links` ·
-`document_content` · per-project Qdrant collections · Row-Level Security ·
+`document_content` · `document_chunks` (pgvector) · Row-Level Security ·
 the access gate.
 
 ### Built since 2026-11-03 ✅

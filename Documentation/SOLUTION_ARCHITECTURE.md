@@ -51,9 +51,10 @@ governing shape for the whole backend.
 ### 3.1 Ingestion pipeline (offline / background)
 
 Each SharePoint project folder (project charter, weekly reports, lessons
-learned, etc.) is OCR'd, embedded, and indexed. **Each project gets its own
-separate Qdrant collection** — not one shared collection with a
-project-ID metadata filter. See §4.2 for why.
+learned, etc.) is OCR'd, embedded, and stored in Postgres
+(`document_chunks`, pgvector). **The database itself keeps projects apart**,
+through row-level security — not a filter each query must remember. See
+§4.2 for why.
 
 ### 3.2 Session flow
 
@@ -80,7 +81,7 @@ Real SSO/OTP replaces the sign-in step and nothing below it — see §4.12.
 
 | # | Source | What it is | Persisted? |
 |---|---|---|---|
-| 1 | **RAG** | Vector search against the selected project's dedicated Qdrant collection (the ingested SharePoint files) | Yes — the collection itself |
+| 1 | **RAG** | Vector search over the selected project's document chunks (the ingested SharePoint files) | Yes — Postgres |
 | 2 | **Live SPM entity data** | Structured project fields pulled directly by Project ID from SPM (status, dates, metadata — not files). Demo: filled directly into `postgres-spm`, no live SPM API yet | Yes — Postgres |
 | 3 | **The project registers** | Risks, issues, change requests and deliverables — BRD v1.1 §5.3.6's remaining named inputs. Read as **rows** by `Application/backend/registers.py` and sent as a labelled block, never chunked or embedded. Added 2026-11-03; see `STATUS_AND_ROADMAP.md` §25 | Yes — Postgres |
 | 4 | **CAG** | Documents uploaded mid-chat through the UI get OCR'd and injected directly into the current session's LLM context | **No** — session-scoped only, matches BRD scope item 5 ("supplementary upload," not permanent ingestion). **Still not built** |
@@ -183,11 +184,10 @@ settings by role, not by account, which is exactly why moving one role was a
 two-line `.env` change — but a production deployment should weigh whether
 one blast radius is what it wants.
 
-**1536 dimensions is now a fixed parameter** — every per-project Qdrant
-collection created by the ingestion pipeline must be configured with
-`vector size = 1536`, distance = Cosine (the standard metric for OpenAI-
-family embeddings). Changing the embedding model later means recreating
-every collection.
+**1536 dimensions is now a fixed parameter** — the column is
+`vector(1536)`, so the database refuses anything else, and the distance is
+cosine (the standard metric for OpenAI-family embeddings). Changing the
+embedding model later means a migration and re-indexing every document.
 
 **OCR model choice**: `prebuilt-layout`, not `prebuilt-read`, with
 `outputContentFormat=markdown`. Chosen over Read because project documents
@@ -241,35 +241,51 @@ convention matches before assuming standard Azure OpenAI SDK examples apply
 as-is (the embeddings/OCR account may or may not follow the same
 convention — check when those credentials arrive).
 
-### 4.2 Per-project separate Qdrant collections, not a shared collection + RBAC filter
+### 4.2 Vectors in Postgres, isolated by row-level security
 
-The alternative — one shared Qdrant collection with a per-project payload
-filter applied at query time — is the standard pattern once you're
-operating at large multi-tenant scale (thousands+ tenants), where
-per-collection index overhead actually matters.
+**Changed 2026-12-16.** The vectors used to live in Qdrant, one collection
+per project. They are now rows in `document_chunks`, one table for every
+project, and Postgres applies the project filter itself.
 
-We rejected it for this solution because:
+**What has not changed is the rule.** BRD AC09 is worded as absolute ("لا
+يستطيع أي مستخدم الاطلاع على وثائق مشروع غير مخصص له" — no user can access
+a project's documents under any circumstance), so isolation must never rest
+on every query remembering a filter.
 
-1. **BRD AC09 is worded as absolute** ("لا يستطيع أي مستخدم الاطلاع على
-   وثائق مشروع غير مخصص له" — no user can access a project's documents
-   under any circumstance, not "should not").
-2. **The two patterns fail differently.** Shared-collection-plus-filter puts
-   isolation in *application code correctness* — every query path (chat
-   endpoint, future admin tool, debug script, an endpoint added six months
-   from now) must remember to attach the filter; forgetting it once, in one
-   place, is a cross-project data leak, and that kind of bug is invisible in
-   testing. Separate-collection-per-project puts isolation in
-   *infrastructure topology* — a session scoped to project X cannot query
-   project Y's vectors because there is no shared index to misfilter.
-3. **The scale argument doesn't apply here.** A government ministry's
-   project count is realistically dozens-to-low-hundreds, nowhere near the
-   scale where per-collection overhead costs anything meaningful. We're
-   paying almost nothing for the stronger isolation property.
+**Why a shared table is acceptable now when a shared index was not.** The
+objection to a shared Qdrant collection was that *application code* would
+attach the filter, and forgetting it once is a silent leak. Row-level
+security (§4.2b) puts that filter in the database: a query that forgets it
+gets its own project's rows, and a session that never set a project gets
+nothing. `tests/test_vector_search.py` runs exactly those mistakes. Two
+more layers stand with it: every search takes a `Session`, and a
+chunk filed under a project its document is not in is refused by a foreign
+key.
+
+**What it buys:**
+
+1. **One transaction.** A document's status and its vectors are saved
+   together or not at all. They used to be in two systems that a crash could
+   leave disagreeing.
+2. **One less service** to run, secure, back up and approve.
+
+**What it costs:** vector search now shares the database with everything
+else. With a few hundred chunks per project that is ~2 ms of work per
+question.
+
+**There is deliberately no vector index** (HNSW/IVFFlat). Those are
+approximate; comparing against every chunk in one project is exact and
+already takes milliseconds. Add one when a single project reaches tens of
+thousands of chunks — and measure recall when you do.
+
+**Rejected:** a second Postgres only for vectors (two databases again, and
+the single transaction is lost); a partition or a table per project (new
+DDL for every project, for isolation row-level security already gives).
 
 ### 4.2b Row-level security — the same guarantee for SQL
 
 §4.2 made *vector* retrieval structurally isolated. SQL was left
-filter-based, which is the identical weakness we rejected for Qdrant:
+filter-based, which is the identical weakness we had rejected there:
 
 ```sql
 SELECT * FROM document_links;   -- before RLS: all 58 rows, 9 projects, no error
@@ -337,7 +353,7 @@ boundary at query time keeps it out of a remote at rest.
 
 | Layer | Choice | Why |
 |---|---|---|
-| Web framework | **FastAPI** | Async-native — matters because nearly every call the app makes is I/O-bound over the network (Azure OpenAI, Document Intelligence, Qdrant). Built-in Pydantic support, which structured LLM output needs anyway. Not asked as a question — no real alternative fit better. |
+| Web framework | **FastAPI** | Async-native — matters because nearly every call the app makes is I/O-bound over the network (Azure OpenAI, Document Intelligence). Built-in Pydantic support, which structured LLM output needs anyway. Not asked as a question — no real alternative fit better. |
 | Schema / DB access | **Raw SQL migrations, no ORM** | Considered against SQLAlchemy + Alembic. For a schema this size (projects, users, assignments, document-links — a handful of tables), Alembic's setup/ceremony doesn't pay for itself; raw `.sql` migration files (same pattern the colleague's build proved at this scale) are near-zero setup and fit the additive-only discipline (§4.2-adjacent principle: never `DROP`, only `ADD COLUMN IF NOT EXISTS`-style changes) just as naturally. Revisit if the schema's churn rate ever makes manual tracking error-prone. |
 | Task queue (Redis-backed) | **Celery** | Considered against Arq (async-native, lighter, no separate Beat process). Chosen for maturity and richer workflow primitives (chains/chords/retries) — a deliberate call accepting the sync/async bridging cost and the operational gotchas documented at length in the colleague's build (duplicate worker pools, no hot-reload, `worker_process_init` prefork quirks, needs a separate Beat process for scheduling) in exchange for a much larger ecosystem and more production track record. Those known gotchas should be treated as a checklist to avoid repeating, not a reason to doubt the choice. |
 | RAG orchestration | ~~**LangChain**~~ → **none; the `openai` SDK directly** | ⚠️ **Planned, then not done — and the reason it was planned stopped applying.** The case for it was that framework-native chains make Langfuse tracing nearly free. By the time the answering path was built, `observability/` already emitted OpenTelemetry spans exported to Langfuse *and* Grafana from one instrumentation, so the tracing argument was already paid for and LangChain would only have sat between us and the exact bytes sent to the model — the thing most worth being able to read when an answer is wrong. It also never covered more than the RAG share of what is now a 4-source composition. `requirements.txt` has no LangChain and no module imports it. |
@@ -397,25 +413,21 @@ deployment via `.env` — `CHUNK_TARGET_TOKENS`, `CHUNK_OVERLAP_TOKENS`,
 | Minimum | 120 tokens | Below this a chunk carries too little signal to retrieve well |
 | Split heading level | 2 (`##`) | Deeper headings stay as breadcrumb context rather than each becoming a chunk |
 
-### 4.7 Qdrant collection naming and chunk payload
+### 4.7 What is stored for every chunk
 
-**⚠️ Changing the payload schema after indexing means re-indexing the
-entire corpus.** Recording it here so that's a deliberate decision rather
-than an accident.
+**⚠️ Changing what is stored means re-indexing the entire corpus** (under a
+cent, no OCR). Recorded here so that's a deliberate decision rather than an
+accident.
 
-**Collection per project:** `project_<code>` — e.g. `project_PRJ-03`,
-`project_TEST-PROJECT`. Verified that Qdrant accepts the hyphens present in
-project codes. Vector size **1536**, distance **Cosine** (fixed by
-`text-embedding-3-small`, §4.1). Configured in `pipeline/config.py`
-(`QdrantSettings.collection_for`), not hardcoded at call sites.
+The table is `document_chunks` (migration `023`): `embedding vector(1536)`,
+cosine distance, primary key (`document_link_id`, `chunk_index`).
 
-**Payload carried on every chunk:**
+**Columns beside the vector:**
 
 | Field | Purpose |
 |---|---|
-| `project_code` | Belt-and-braces for AC09. The collection is already per-project, so this is redundant *by design* — a wrong-collection query still can't pass as correct |
-| `document_link_id` | Foreign key back to Postgres for status, path, type |
-| `filename`, `doc_type` | Citation display (AC06) |
+| `project_code` | What row-level security filters on (§4.2). Tied to the document's own project by a foreign key |
+| `document_link_id` | Foreign key to the document. Its filename and type are joined from there for citations (AC06), so they can never go stale; deleting the document deletes its chunks |
 | `page`, `section` | Precise citation — "Budget Report, page 3, Financial Summary" |
 | `chunk_index` | Ordering and de-duplication |
 | `char_start`, `char_end` | Offsets into `document_content.markdown` |
@@ -429,12 +441,8 @@ That option exists for free because §`document_content` stores the
 markdown. (These offsets were wrong on 8 of 10 chunks in first testing —
 see `STATUS_AND_ROADMAP.md` §6.)
 
-**Status (2026-08-08): implemented and verified across the whole corpus.**
-678 points across 9 collections, matching `document_links.chunk_count`
-exactly per project. All 678 payloads were checked for `project_code`
-against their collection: **0 cross-project contamination**. The payload
-schema above is now a live contract — changing it means re-indexing
-everything.
+**Status (2026-12-16): 749 chunks across 10 projects**, matching
+`document_links.chunk_count` exactly per project.
 
 ### 4.8 Stage 0 (discovery) — what the scanner decides, and why
 
@@ -934,8 +942,8 @@ splitting the app's own Postgres from Langfuse's internal Postgres.
   (§4.1) — his VM has no GPU; ours does, but the decision stands regardless.
 - **Vector KB isolation pattern**: his is one shared Qdrant collection +
   per-project RBAC payload filter (and he flags that filtered version as
-  still unbuilt even in his own reference implementation). We use separate
-  collections per project — see §4.2 for the full reasoning.
+  still unbuilt even in his own reference implementation). We use one
+  Postgres table under row-level security — see §4.2 for the full reasoning.
 
 Do not re-litigate either of these without re-reading this section first —
 both were decided with full knowledge of the alternative, not by default.

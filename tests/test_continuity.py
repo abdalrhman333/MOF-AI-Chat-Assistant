@@ -15,7 +15,7 @@ it must not.** Four of them:
   4. **History cannot manufacture a citation.** An earlier turn's passage
      [2] is not this turn's passage [2], and the numbering restarts.
 
-Nothing here calls a paid API or touches the live vector store.
+Nothing here calls a paid API or touches the database.
 """
 from __future__ import annotations
 
@@ -119,10 +119,10 @@ def test_every_turn_retrieves_from_the_conversations_own_session():
     the turn — so a later turn cannot drift to another project."""
     seen = []
 
-    class SpyQdrant:
-        def query_points(self, **kw):
-            seen.append(kw["collection_name"])
-            return type("R", (), {"points": []})()
+    class SpyStore:
+        def search(self, project_code, vector, limit):
+            seen.append(project_code)
+            return []
 
     class StubEmbedder:
         def __init__(self):
@@ -135,9 +135,9 @@ def test_every_turn_retrieves_from_the_conversations_own_session():
     talk = conv.open_conversation(SESSION, settings=SETTINGS)
     for text in ("What is the approved budget?", "And the end date?"):
         talk.ask(text, project_record=None, embedder=StubEmbedder(),
-                 qdrant=SpyQdrant(), llm=RecordingLLM())
+                 store=SpyStore(), llm=RecordingLLM())
     assert seen, "no search ran"
-    assert set(seen) == {SETTINGS.qdrant.collection_for(SESSION.project_code)}
+    assert set(seen) == {SESSION.project_code}
 
 
 # ---------------------------------------------------------------------------

@@ -12,13 +12,12 @@ thrown away** when real observability arrives.
 
   1. When did ingestion last succeed, and how long ago?
   2. Is anything failed or stuck?
-  3. Do the three stores still agree with each other?
+  3. Does every indexed document really have its vectors?
 
-Question 3 is the one nothing else checks. Postgres and Qdrant are written
-in the same per-document transaction, but they are separate systems: a
-worker killed between the Qdrant upsert and the Postgres commit leaves them
-disagreeing, and nothing else in the pipeline would ever notice. Every
-other check here restates something a stage already knows.
+Question 3 is a cheap safety net. The status and the vectors are saved in
+one transaction, so the pipeline cannot make them disagree — but a manual
+edit or a partial restore still could, and a document marked 'indexed' with
+no vectors is silently missing from every answer.
 
 Exit code is the point: **0 healthy, 1 needs attention**, so this can be a
 cron check or a container healthcheck without anyone parsing the output.
@@ -94,12 +93,19 @@ _FAILURES_SQL = """
     ORDER BY project_code, filename
 """
 
-_PER_PROJECT_SQL = """
-    SELECT project_code, coalesce(sum(chunk_count), 0)
-    FROM document_links
-    WHERE indexing_status = 'indexed'
-    GROUP BY project_code
-    ORDER BY project_code
+# Only indexed documents: one waiting to be re-indexed still holds its
+# previous chunks on purpose, and that is not a fault.
+_CONSISTENCY_SQL = """
+    SELECT dl.project_code,
+           coalesce(sum(dl.chunk_count), 0) AS expected,
+           coalesce(sum(stored.n), 0)       AS stored
+    FROM document_links dl
+    LEFT JOIN (SELECT document_link_id, count(*) AS n
+               FROM document_chunks GROUP BY document_link_id) stored
+           ON stored.document_link_id = dl.id
+    WHERE dl.indexing_status = 'indexed'
+    GROUP BY dl.project_code
+    ORDER BY dl.project_code
 """
 
 
@@ -107,7 +113,7 @@ _UNREAD = object()
 
 
 def collect(settings: Settings | None = None, connection=None,
-            qdrant=None, runs=_UNREAD) -> Status:
+            runs=_UNREAD) -> Status:
     """Gather everything, then judge. Injectable for tests.
 
     `runs` is `(last_run, last_success)`; left out, it is read from Redis.
@@ -123,7 +129,6 @@ def collect(settings: Settings | None = None, connection=None,
 
     _collect_locks(settings, status)
     _collect_runs(status, runs)
-    _collect_consistency(settings, status, qdrant)
     _judge(settings, status)
     return status
 
@@ -145,7 +150,11 @@ def _collect_db(conn, status: Status) -> None:
         {"project": p, "filename": f, "error": e}
         for p, f, e in cursor.execute(_FAILURES_SQL).fetchall()
     ]
-    status._per_project = dict(cursor.execute(_PER_PROJECT_SQL).fetchall())
+    status.consistency = [
+        {"project": project, "expected_chunks": int(expected),
+         "stored_chunks": int(stored), "match": int(expected) == int(stored)}
+        for project, expected, stored in cursor.execute(_CONSISTENCY_SQL).fetchall()
+    ]
 
 
 def _collect_locks(settings: Settings, status: Status) -> None:
@@ -187,48 +196,6 @@ def _collect_runs(status: Status, runs) -> None:
     status.last_run, status.last_success = runs
 
 
-def _collect_consistency(settings: Settings, status: Status, qdrant) -> None:
-    """Compare Postgres's chunk_count against Qdrant's actual point count.
-
-    The check nothing else performs. They are written in the same
-    per-document transaction, but they are separate systems — a worker
-    killed between the upsert and the commit leaves them disagreeing, and
-    every other signal in the pipeline would still look fine.
-    """
-    per_project = getattr(status, "_per_project", {})
-    try:
-        if qdrant is None:
-            from pipeline.indexer import build_qdrant
-            qdrant = build_qdrant(settings)
-        collections = {c.name for c in qdrant.get_collections().collections}
-    except Exception as exc:                            # noqa: BLE001
-        status.add("error", f"Qdrant unreachable ({type(exc).__name__}: {exc}) — "
-                            "cannot verify the vector store matches the database")
-        return
-
-    for project, expected in sorted(per_project.items()):
-        name = settings.qdrant.collection_for(project)
-        actual = qdrant.count(name).count if name in collections else None
-        status.consistency.append({
-            "project": project, "collection": name,
-            "postgres_chunks": int(expected),
-            "qdrant_points": actual,
-            "match": actual == int(expected),
-        })
-
-    # A collection with no documents behind it is an orphan — usually a
-    # project deleted from the database while its vectors stayed behind,
-    # which is exactly the stale-retrieval risk cleanup was deferred on.
-    expected_names = {settings.qdrant.collection_for(p) for p in per_project}
-    for orphan in sorted(collections - expected_names):
-        if orphan.startswith(settings.qdrant.collection_prefix):
-            status.consistency.append({
-                "project": None, "collection": orphan,
-                "postgres_chunks": 0, "qdrant_points": qdrant.count(orphan).count,
-                "match": False,
-            })
-
-
 # ---------------------------------------------------------------------------
 # Judgement
 # ---------------------------------------------------------------------------
@@ -247,14 +214,10 @@ def _judge(settings: Settings, status: Status) -> None:
     for row in status.consistency:
         if row["match"]:
             continue
-        if row["project"] is None:
-            status.add("warning",
-                       f"{row['collection']} holds {row['qdrant_points']} vectors but no "
-                       f"indexed documents point at it — an orphaned collection")
-        else:
-            status.add("error",
-                       f"{row['collection']}: Qdrant has {row['qdrant_points']} points, "
-                       f"Postgres expects {row['postgres_chunks']} — the stores disagree")
+        status.add("error",
+                   f"{row['project']}: {row['stored_chunks']} vectors stored, "
+                   f"{row['expected_chunks']} expected — set its documents back to "
+                   f"'pending' and the next run rebuilds them")
 
     unhashed = corpus.get("documents", 0) - corpus.get("hashed", 0)
     if unhashed:
@@ -334,12 +297,12 @@ def format_status(status: Status, settings: Settings) -> str:
 
     if status.consistency:
         lines.append("")
-        lines.append("  postgres vs qdrant:")
+        lines.append("  vectors per project (expected vs stored):")
         for row in status.consistency:
             mark = "ok " if row["match"] else "!! "
-            actual = "missing" if row["qdrant_points"] is None else row["qdrant_points"]
-            lines.append(f"      {mark}{row['collection']:<28} "
-                         f"pg={row['postgres_chunks']:<5} qdrant={actual}")
+            lines.append(f"      {mark}{row['project']:<20} "
+                         f"expected={row['expected_chunks']:<5} "
+                         f"stored={row['stored_chunks']}")
 
     if status.locks:
         lines.append("")

@@ -13,7 +13,7 @@ it. p95 and max are the numbers that answer the requirement; the mean is
 reported only because it is what people ask for.
 
 **It separates the phases, because they have different fixes.** Embedding
-is a client and connection problem, search is Qdrant, and the LLM call is
+is a client and connection problem, search is Postgres, and the LLM call is
 the model — and knowing which one moved is the difference between tuning
 and guessing. The breakdown already exists on every `Reply`; this
 aggregates it.

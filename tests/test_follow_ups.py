@@ -30,7 +30,7 @@ import pytest
 
 from Application.backend import answer as ans
 from tests.test_answering import (CORPUS, SESSION, StubEmbedder, StubLLM,
-                                  StubQdrant, settings)
+                                  StubStore, settings)
 
 SUGGESTIONS = ["ما خطط التخفيف للمخاطر العالية؟", "من يملك أعلى مخاطرة؟"]
 
@@ -39,7 +39,7 @@ def run(payload, **kw):
     kw.setdefault("project_record", None)
     return ans.answer_question(
         SESSION, "what?", settings=settings(), embedder=StubEmbedder(),
-        qdrant=StubQdrant(CORPUS),
+        store=StubStore(CORPUS),
         llm=StubLLM(raw=json.dumps(payload, ensure_ascii=False)), **kw)
 
 
@@ -142,7 +142,7 @@ def test_the_reply_carries_them():
     from Application.backend import conversation as conv
     reply = conv.handle_question(
         SESSION, "what?", settings=settings(), embedder=StubEmbedder(),
-        qdrant=StubQdrant(CORPUS), project_record=None,
+        store=StubStore(CORPUS), project_record=None,
         llm=StubLLM(raw=json.dumps(payload(), ensure_ascii=False)))
     assert reply.follow_ups == tuple(SUGGESTIONS)
 

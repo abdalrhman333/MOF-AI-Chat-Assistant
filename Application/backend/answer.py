@@ -657,7 +657,7 @@ def answer_question(
     *,
     settings: Settings | None = None,
     embedder=None,
-    qdrant=None,
+    store=None,
     llm=None,
     retrieval: RetrievalResult | None = None,
     project_record=_UNSET,
@@ -699,7 +699,7 @@ def answer_question(
                       project_code=session.project_code)
 
     found = retrieval or search(session, question, settings=settings,
-                                embedder=embedder, qdrant=qdrant)
+                                embedder=embedder, store=store)
     timings = Timings(embed_ms=found.embed_ms, search_ms=found.search_ms)
 
     started = time.perf_counter()

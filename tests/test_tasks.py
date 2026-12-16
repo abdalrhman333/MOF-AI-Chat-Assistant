@@ -13,7 +13,7 @@ own bugs live:
     visible in the result.
 
 The stage functions are monkeypatched, so nothing here touches Postgres,
-Azure or Qdrant — this is about orchestration, not ingestion.
+Azure or the vector table — this is about orchestration, not ingestion.
 """
 from __future__ import annotations
 
@@ -66,7 +66,6 @@ def fake_stages(monkeypatch):
             self.indexed = [("a", 2)]
             self.chunks = 2
             self.tokens = 100
-            self.collections_created = []
             self.candidates = []
             self.classified = []
             self.left_unclassified = []

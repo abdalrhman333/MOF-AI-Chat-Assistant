@@ -59,21 +59,6 @@ class PostgresSettings:
 
 
 @dataclass(frozen=True)
-class QdrantSettings:
-    url: str
-    api_key: str
-    # One collection per project — the isolation boundary described in
-    # SOLUTION_ARCHITECTURE.md 4.2. Verified that Qdrant accepts the
-    # hyphens present in project codes.
-    collection_prefix: str = "project_"
-    vector_size: int = 1536      # text-embedding-3-small
-    distance: str = "Cosine"     # standard for OpenAI-family embeddings
-
-    def collection_for(self, project_code: str) -> str:
-        return f"{self.collection_prefix}{project_code}"
-
-
-@dataclass(frozen=True)
 class AzureModelSettings:
     """Grouped by role, not vendor, so a provider swap is contained here."""
     ocr_endpoint: str
@@ -440,7 +425,6 @@ class Settings:
     document_root: pathlib.Path
     postgres: PostgresSettings
     postgres_app: PostgresSettings      # RLS-constrained, chat backend only
-    qdrant: QdrantSettings
     models: AzureModelSettings
     celery: CelerySettings
     chunking: ChunkingSettings = field(default_factory=ChunkingSettings)
@@ -741,10 +725,6 @@ def get_settings() -> Settings:
             host=host, port=port, database=database,
             user=_optional("POSTGRES_SPM_APP_USER", "spm_app"),
             password=_optional("POSTGRES_SPM_APP_PASSWORD", ""),
-        ),
-        qdrant=QdrantSettings(
-            url=_optional("QDRANT_URL", f"http://localhost:{_optional('QDRANT_HTTP_PORT', '6333')}"),
-            api_key=_require("QDRANT_API_KEY"),
         ),
         models=AzureModelSettings(
             ocr_endpoint=_require("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT"),

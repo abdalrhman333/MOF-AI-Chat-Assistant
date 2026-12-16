@@ -23,9 +23,10 @@ and what has gone wrong with it.
 Windows (Docker Desktop, WSL2 backend, engine disk relocated to D:)
 └── docker compose @ "D:\MOF Enjaz Chatbot\infra"  (project: mof-enjaz-chatbot,
     network: mof-net, all services restart: unless-stopped)
-    ├── postgres-spm ......... postgres:16-alpine   :5432   SPM project entity data
-    ├── qdrant ............... qdrant/qdrant:latest :6333/:6334   vector DB, one
-    │                          collection per project, API-key auth
+    ├── postgres-spm ......... pgvector/pgvector:0.8.7-pg16-trixie  :5432
+    │                          SPM project data AND the document vectors
+    ├── qdrant ............... RETIRED 2026-12-16, nothing reads it. Kept as a
+    │                          way back (STATUS_AND_ROADMAP.md §34)
     ├── redis ................ redis:7-alpine       :6379   Celery broker + result
     │                          backend for the ingestion worker, and the store
     │                          behind the cross-process stage locks
@@ -165,8 +166,8 @@ D:\MOF Enjaz Chatbot\
                                        and never used for PDFs — see
                                        SOLUTION_ARCHITECTURE.md 4.9
     indexer.py                      <- Stages 2+3 in one module: chunk ->
-                                       embed -> per-project Qdrant
-                                       collection. Run with
+                                       embed -> document_chunks in
+                                       Postgres. Run with
                                        `python -m pipeline.indexer
                                         [--project CODE] [--dry-run]
                                         [--limit N] [--skip-failed]`
@@ -181,7 +182,8 @@ D:\MOF_Installations\               <- NOT in the repo, all persistent data + to
   tools\dbeaver-ce-portable\        <- DBeaver CE, portable (no installer),
                                         for visually browsing spm_data
   volumes\
-    postgres-spm\  qdrant\  redis\
+    postgres-spm-pgvector\  redis\
+    postgres-spm\  qdrant\           <- the way back, no longer used (§4.4e)
     langfuse-postgres\  langfuse-redis\  langfuse-minio\
     grafana-lgtm\  portainer\
     (langfuse-clickhouse is a named volume, not here — see §2)
@@ -302,6 +304,15 @@ restart.
 with `docker desktop stop` → `wsl --shutdown` → `docker desktop start`.
 Confirm with `docker info` (`MemTotal` ≈ 7.8 GB). Stable since 2026-09-14.
 
+### 4.4e Never point the pgvector image at the old `postgres-spm` folder
+
+`volumes\postgres-spm` was written by the Alpine image; the pgvector image
+is Debian. The two sort text differently, so Postgres would start, look
+fine, and trust indexes built in the wrong order. That is why the data was
+**exported and imported** into `volumes\postgres-spm-pgvector` rather than
+the folder being reused, and why the image pins the Debian release as well
+as the version.
+
 ### 4.5a Python crashes printing Arabic to the console
 
 **Symptom:** `UnicodeEncodeError: 'charmap' codec can't encode characters`
@@ -345,7 +356,6 @@ image) — several minutes is normal.
 ```bash
 # Quick per-service sanity checks
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3001    # Langfuse web  -> 200
-curl -s http://localhost:6333/                                     # Qdrant        -> version JSON
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000    # Grafana LGTM  -> 200
 curl -s -o /dev/null -w "%{http_code}\n" -k https://localhost:9443 # Portainer     -> 307
 docker exec mof-redis redis-cli -a <REDIS_PASSWORD from .env> ping # -> PONG
@@ -361,8 +371,7 @@ a blank value.
 
 | Service | URL | Purpose | Credentials (var name in `.env`) |
 |---|---|---|---|
-| Postgres (SPM) | `localhost:5432` | SPM data — `projects`, `users`, `project_assignments`, `document_links`, `document_content`, and the four registers `risks` / `issues` / `change_requests` / `deliverables` (see §8) | `POSTGRES_SPM_USER` / `POSTGRES_SPM_PASSWORD`, db `POSTGRES_SPM_DB` |
-| Qdrant | http://localhost:6333/dashboard | Vector DB, one collection per project | `QDRANT_API_KEY` |
+| Postgres (SPM) | `localhost:5432` | SPM data and the document vectors — `projects`, `users`, `project_assignments`, `document_links`, `document_content`, `document_chunks`, and the four registers `risks` / `issues` / `change_requests` / `deliverables` (see §8) | `POSTGRES_SPM_USER` / `POSTGRES_SPM_PASSWORD`, db `POSTGRES_SPM_DB` |
 | Redis | `localhost:6379` | Celery broker + result backend for the ingestion worker, and the store behind the cross-process stage locks | `REDIS_PASSWORD` |
 | **الوكيل الذكي / Smart Agent Platform** | **http://localhost:8000** | **The application itself** — sign-in, project picker, assistant chat, knowledge base, styled to the MOF design (DIN Next LT Arabic, #005459). `/docs` for the OpenAPI UI. Container `mof-chat-api`, reachable from this machine only; rebuild after code changes with `docker compose up -d --build chat-api` | **Demo sign-in:** any seeded address (e.g. `noura.alharbi@enjaz.gov.sa`) with password `Enjaz@2026` |
 
@@ -430,19 +439,10 @@ operational value, are unaffected.
 
 **Grafana, Langfuse, MinIO console** — plain web UIs, just open the URL.
 
-**Qdrant** — the dashboard at http://localhost:6333/dashboard is a special
-case worth knowing: **the page loads without any key (HTTP 200), but every
-API call behind it returns 401**, so an unauthenticated dashboard looks
-broken rather than locked (it renders `Qdrant v???` and empty collection
-lists). Click **API Key** at the top right, paste `QDRANT_API_KEY` from
-`infra/.env`, and **Apply**. The **Collections** tab then lists all 9
-`project_*` collections and lets you page through points and payloads; the
-**Console** tab runs raw REST queries.
-
-To inspect it without pasting the key anywhere — settings supply it:
+**The vectors** — rows in `document_chunks`, so DBeaver or `psql` is enough:
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -c "from qdrant_client import QdrantClient; from pipeline.config import get_settings; s=get_settings(); q=QdrantClient(url=s.qdrant.url, api_key=s.qdrant.api_key); [print(f'{c.name:<26} {q.count(c.name).count:>4}') for c in q.get_collections().collections]"
+MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
 ```
 
 **Portainer** — first visit needs an admin account created within a
@@ -585,7 +585,7 @@ written* to *one gate that can be reviewed and tested once*.
 
 ---
 
-## 8. SPM database schema (as of migrations 001–020)
+## 8. SPM database schema (as of migrations 001–023)
 
 | Table | Purpose | Key columns |
 |---|---|---|
@@ -594,6 +594,7 @@ written* to *one gate that can be reviewed and tested once*.
 | `project_assignments` | **The access-control boundary** — a project with no row here is invisible to every user, by construction, not application logic (BRD AC09) | `username`, `project_code` (composite PK, both FKs) |
 | `document_links` | Structured project↔document relationship (AC11), source for the knowledge-base page's type + indexing-status columns (AC10) | `project_code` (FK), `filename`, `file_path`, `doc_type` (**free text, not an enum** — real documents don't fit a closed category set), `language`, `contains_table`, `indexing_status` (`pending`/`indexing`/`indexed`/`failed`). Pipeline diagnostics: `error_message` (why it failed; cleared on later success), `indexed_at` (last successful index — lets AC10 show "indexed 3 days ago", not just "indexed"), `chunk_count` (sanity check — a 20-page doc yielding 1 chunk means the chunker broke). Change detection: `file_hash` (SHA-256; `NULL` = never scanned, treated as new) + `file_size_bytes` (cheap `stat`-based pre-check before hashing) — lets the scanner tell new/unchanged/modified apart so unchanged files are skipped free and edited ones are re-indexed |
 | `document_content` | OCR output cache, 1:1 with `document_links`. Exists so a chunking-strategy change never forces a re-OCR (which costs money per page). **The presence of a row here is the "OCR done" marker** — deliberately avoids a separate `ocr_status` column, so a failed embed/index step never re-pays for OCR | `document_link_id` (PK + FK, cascade), `markdown` (feeds chunking), `raw_response` (JSONB — full DI response, keeps structured tables/geometry that markdown drops), `page_count`, `ocr_model`, `ocr_api_version`, `extracted_at` |
+| `document_chunks` | **023** — the document vectors (pgvector), one row per chunk. Written by the pipeline, searched by the chat app, filtered to one project by row-level security. See `SOLUTION_ARCHITECTURE.md` §4.2 and §4.7 | (`document_link_id`, `chunk_index`) PK, `project_code` (FK together with the document, cascade), `embedding vector(1536)`, `text`, `page`, `section`, `char_start`/`char_end`, `has_table` |
 
 ### The four registers (migrations 018–020, added 2026-11-03)
 
@@ -633,8 +634,8 @@ real `file_path`**, plus **64 risks, 21 issues, 12 change requests and
 (Stage 0 has run, so the seeded placeholders are gone), and **58
 `document_content` rows — the full corpus is OCR'd** (Stage 1). All 58 are
 now `indexing_status='indexed'` with a `chunk_count` and `indexed_at`:
-Stages 2+3 have run, and **749 vectors live in 10 per-project Qdrant
-collections**. Query it
+Stages 2+3 have run, and **749 vectors across 10 projects live in
+`document_chunks`**. Query it
 via `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data`, or
 visually via DBeaver (§3) — see `STATUS_AND_ROADMAP.md` §7 for exactly
 what's in `TEST-PROJECT`.

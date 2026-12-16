@@ -15,7 +15,7 @@ Follow it as a starting point. Change anything you have a reason to change.
 | Web framework | **FastAPI** + **uvicorn** | Async, typed, free API docs at `/docs` |
 | Database | **PostgreSQL 16** | Row-Level Security for multi-user data |
 | DB driver | **psycopg 3** + `psycopg_pool` | Raw SQL; keep the security rules visible |
-| Vector store | **Qdrant** | One collection per tenant is built in |
+| Vector store | **pgvector** (in the same PostgreSQL) | One database to run and secure; Row-Level Security covers the vectors too. Consider Qdrant beyond millions of vectors |
 | Cache / queue | **Redis 7** | Job queue, sessions, locks |
 | Background jobs | **Celery** (worker + beat) | Scheduled processing |
 | LLM | **Azure OpenAI** (a small model) | Start cheap, upgrade only if measured |

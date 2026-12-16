@@ -1,11 +1,10 @@
 """Tests for pipeline/indexer.py — Stages 2+3.
 
-Real schema inside a rolled-back transaction, with the embedding API and
-the vector store both stubbed. The stubs record every call, because the
-sharpest assertions here are about calls that must happen in a particular
-ORDER — specifically that stale vectors are deleted *before* new ones are
-written. Upserting alone looks correct and quietly leaves a shrunken
-document's surplus chunks in the index, where they go on being retrieved.
+Real schema inside a rolled-back transaction, with only the embedding API
+stubbed — the vectors are written to the real `document_chunks` table. The
+sharpest assertions are about what is left behind: a re-indexed document
+that shrank must leave none of its old chunks, where they would go on being
+retrieved, and a failure must leave the previous version intact.
 """
 from __future__ import annotations
 
@@ -16,9 +15,7 @@ import pytest
 from pipeline.chunker import Chunk
 from pipeline.config import get_settings
 from pipeline.indexer import (
-    build_points,
     plan_batches,
-    point_id,
     run,
     select_pending,
 )
@@ -61,38 +58,6 @@ class StubEmbedder:
         self.batches: list[list[str]] = []
         self.fail_on = fail_on
         self.embeddings = StubEmbeddings(self)
-
-
-class StubQdrant:
-    def __init__(self, existing=()):
-        self.collections = set(existing)
-        self.calls: list[tuple] = []
-        self.points: dict[str, dict] = {}
-
-    def collection_exists(self, name):
-        return name in self.collections
-
-    def create_collection(self, name, vectors_config=None):
-        self.calls.append(("create", name, vectors_config.size, vectors_config.distance))
-        self.collections.add(name)
-
-    def delete(self, collection_name=None, points_selector=None):
-        condition = points_selector.filter.must[0]
-        link_id = condition.match.value
-        self.calls.append(("delete", collection_name, link_id))
-        for pid, point in list(self.points.items()):
-            if point["payload"]["document_link_id"] == link_id:
-                del self.points[pid]
-
-    def upsert(self, collection_name=None, points=None):
-        self.calls.append(("upsert", collection_name, len(points)))
-        for p in points:
-            self.points[p.id] = {"vector": p.vector, "payload": p.payload,
-                                 "collection": collection_name}
-
-    def count_for(self, link_id):
-        return sum(1 for p in self.points.values()
-                   if p["payload"]["document_link_id"] == link_id)
 
 
 # ---------------------------------------------------------------------------
@@ -140,29 +105,23 @@ def add_document(db, name="charter.docx", markdown=MARKDOWN, status="pending"):
     return link_id
 
 
-def go(db, embedder=None, qdrant=None, **kwargs):
+def go(db, embedder=None, **kwargs):
     return run(project=TEST_CODE, settings=get_settings(), connection=db,
-               embedder=embedder or StubEmbedder(), qdrant=qdrant or StubQdrant(),
-               **kwargs)
+               embedder=embedder or StubEmbedder(), **kwargs)
 
 
 def one(db, sql, params=()):
     return db.execute(sql, params).fetchone()
 
 
+def stored(db, link_id) -> int:
+    return one(db, "SELECT count(*) FROM document_chunks WHERE document_link_id=%s",
+               (link_id,))[0]
+
+
 # ---------------------------------------------------------------------------
 # Pure logic
 # ---------------------------------------------------------------------------
-
-def test_point_ids_are_deterministic():
-    """Re-running must upsert in place, not duplicate."""
-    assert point_id(42, 3) == point_id(42, 3)
-
-
-def test_point_ids_differ_per_document_and_per_chunk():
-    assert point_id(42, 3) != point_id(42, 4)
-    assert point_id(42, 3) != point_id(43, 3)
-
 
 def chunk(index=0, tokens=100, text="t"):
     return Chunk(text=text, body=text, page=1, section="", chunk_index=index,
@@ -197,22 +156,6 @@ def test_an_oversized_single_chunk_still_gets_its_own_batch():
                                      max_batch_tokens=50))
     batches = plan_batches([chunk(0, 500)], settings)
     assert [len(b) for b in batches] == [1]
-
-
-def test_payload_matches_the_documented_contract():
-    """SOLUTION_ARCHITECTURE.md §4.7 — changing this means re-indexing
-    everything, so it is pinned here."""
-    from pipeline.indexer import PendingDocument
-
-    doc = PendingDocument(7, "PRJ-03", "a.docx", "Risk Register", "Platform", "x")
-    points = build_points(doc, [chunk(0)], [[0.0] * DIMS])
-    payload = points[0].payload
-    assert set(payload) == {
-        "project_code", "document_link_id", "filename", "doc_type",
-        "text", "page", "section", "chunk_index", "char_start", "char_end", "has_table",
-    }
-    assert payload["project_code"] == "PRJ-03"      # redundant by design (§4.2)
-    assert payload["document_link_id"] == 7
 
 
 # ---------------------------------------------------------------------------
@@ -253,9 +196,8 @@ def test_a_document_without_ocr_is_not_a_candidate(db):
 
 def test_indexing_writes_vectors_and_marks_the_row(db):
     link_id = add_document(db)
-    qdrant = StubQdrant()
 
-    report = go(db, qdrant=qdrant)
+    report = go(db)
 
     assert len(report.indexed) == 1
     assert report.chunks > 1                       # the fixture is long enough to split
@@ -265,26 +207,21 @@ def test_indexing_writes_vectors_and_marks_the_row(db):
     assert status == "indexed"
     assert chunk_count == report.chunks
     assert indexed_at is not None and error is None
-    assert qdrant.count_for(link_id) == report.chunks
+    assert stored(db, link_id) == report.chunks
 
 
-def test_each_project_gets_its_own_collection(db):
-    """Isolation is topological: a session scoped to one project cannot
-    query another's vectors, because there is no shared index (§4.2)."""
-    add_document(db)
-    qdrant = StubQdrant()
-    go(db, qdrant=qdrant)
-    created = [c for c in qdrant.calls if c[0] == "create"]
-    assert created[0][1] == f"project_{TEST_CODE}"
-    assert created[0][2] == 1536                   # fixed by the embedding model
-
-
-def test_an_existing_collection_is_not_recreated(db):
-    add_document(db)
-    qdrant = StubQdrant(existing={f"project_{TEST_CODE}"})
-    report = go(db, qdrant=qdrant)
-    assert report.collections_created == []
-    assert not [c for c in qdrant.calls if c[0] == "create"]
+def test_every_stored_chunk_carries_its_project_and_what_a_citation_needs(db):
+    """The project code is what row-level security filters on (§4.2)."""
+    link_id = add_document(db)
+    go(db)
+    rows = db.execute(
+        "SELECT project_code, text, section, page, char_start, char_end "
+        "FROM document_chunks WHERE document_link_id=%s ORDER BY chunk_index",
+        (link_id,)).fetchall()
+    assert {row[0] for row in rows} == {TEST_CODE}
+    assert "Financial Summary" in {row[2].split(" > ")[-1] for row in rows}
+    for _, text, _, page, start, end in rows:
+        assert text and page == 1 and start < end
 
 
 def test_the_breadcrumb_is_embedded_not_the_bare_body(db):
@@ -302,56 +239,51 @@ def test_vectors_are_realigned_by_the_api_index_not_arrival_order(db):
     pairs every vector with the wrong payload — which no error would ever
     report, and which makes retrieval confidently wrong."""
     link_id = add_document(db)
-    qdrant = StubQdrant()
-    go(db, qdrant=qdrant)
-    for point in qdrant.points.values():
-        expected = float(point["payload"]["chunk_index"] % get_settings().indexing.batch_size)
-        assert point["vector"][0] == expected
+    go(db)
+    rows = db.execute("SELECT chunk_index, (embedding::real[])[1] FROM document_chunks "
+                      "WHERE document_link_id=%s", (link_id,)).fetchall()
+    assert len(rows) > 1
+    for chunk_index, first_value in rows:
+        assert first_value == float(chunk_index % get_settings().indexing.batch_size)
 
 
 # ---------------------------------------------------------------------------
 # Re-indexing — where stale data hides
 # ---------------------------------------------------------------------------
 
-def test_stale_vectors_are_deleted_before_new_ones_are_written(db):
-    link_id = add_document(db)
-    qdrant = StubQdrant()
-    go(db, qdrant=qdrant)
-
-    order = [c[0] for c in qdrant.calls]
-    assert order.index("delete") < order.index("upsert")
-
-
 def test_reindexing_a_shrunken_document_leaves_no_orphans(db):
     """The bug this prevents: an edited document yielding FEWER chunks
-    leaves its surplus points in the index, still retrievable, with nothing
-    reporting an error. Upserting alone would not catch it."""
+    leaves its surplus rows behind, still retrievable, with nothing
+    reporting an error."""
     link_id = add_document(db)
-    qdrant = StubQdrant()
-    go(db, qdrant=qdrant)
-    before = qdrant.count_for(link_id)
+    go(db)
+    before = stored(db, link_id)
     assert before > 1
 
     db.execute("UPDATE document_content SET markdown=%s WHERE document_link_id=%s",
                ("# Short\n\n" + ("tiny. " * 40), link_id))
     db.execute("UPDATE document_links SET indexing_status='pending' WHERE id=%s", (link_id,))
 
-    go(db, qdrant=qdrant)
-    after = qdrant.count_for(link_id)
-    assert after < before
-    assert qdrant.count_for(link_id) == after      # no leftovers from the longer version
+    report = go(db)
+    assert stored(db, link_id) == report.chunks < before
 
 
 def test_running_twice_does_not_duplicate_vectors(db):
     link_id = add_document(db)
-    qdrant = StubQdrant()
-    go(db, qdrant=qdrant)
-    first = qdrant.count_for(link_id)
+    go(db)
+    first = stored(db, link_id)
 
     db.execute("UPDATE document_links SET indexing_status='pending' WHERE id=%s", (link_id,))
-    go(db, qdrant=qdrant)
+    go(db)
 
-    assert qdrant.count_for(link_id) == first
+    assert stored(db, link_id) == first
+
+
+def test_deleting_a_document_deletes_its_vectors(db):
+    link_id = add_document(db)
+    go(db)
+    db.execute("DELETE FROM document_links WHERE id=%s", (link_id,))
+    assert stored(db, link_id) == 0
 
 
 # ---------------------------------------------------------------------------
@@ -378,20 +310,38 @@ def test_a_failure_records_the_error_and_clears_stale_success_fields(db):
 def test_one_failure_does_not_stop_the_batch(db):
     add_document(db, name="good.docx")
     add_document(db, name="bad.docx", markdown="# POISONED\n\n" + ("x " * 400))
-    qdrant = StubQdrant()
 
-    report = go(db, embedder=StubEmbedder(fail_on="POISONED"), qdrant=qdrant)
+    report = go(db, embedder=StubEmbedder(fail_on="POISONED"))
 
     assert [label for label, _ in report.indexed] == [f"{TEST_CODE}/good.docx"]
     assert len(report.failed) == 1
 
 
-def test_a_failure_writes_no_vectors(db):
-    """Embedding is what fails, so nothing should reach the store at all."""
-    link_id = add_document(db)
-    qdrant = StubQdrant()
-    go(db, embedder=StubEmbedder(fail_on="Project Charter"), qdrant=qdrant)
-    assert qdrant.count_for(link_id) == 0
+def test_a_failure_keeps_the_previous_vectors_and_the_next_document_still_works(db):
+    """The database refuses the write halfway — here, vectors of the wrong
+    size. The old chunks must survive (the delete is undone with the insert),
+    the reason must be recorded, and the connection must stay usable."""
+    link_id = add_document(db, name="a.docx")
+    go(db)
+    before = stored(db, link_id)
+    db.execute("UPDATE document_links SET indexing_status='pending' WHERE id=%s", (link_id,))
+
+    class WrongSize(StubEmbeddings):
+        def create(self, model=None, input=None):
+            response = super().create(model, input)
+            for item in response.data:
+                item.embedding = item.embedding[:10]
+            return response
+
+    embedder = StubEmbedder()
+    embedder.embeddings = WrongSize(embedder)
+    report = go(db, embedder=embedder)
+
+    assert len(report.failed) == 1 and "1536" in report.failed[0][1]
+    assert stored(db, link_id) == before
+    assert one(db, "SELECT indexing_status FROM document_links WHERE id=%s",
+               (link_id,)) == ("failed",)
+    assert len(go(db).indexed) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -402,14 +352,14 @@ def test_dry_run_counts_chunks_without_embedding_or_writing(db):
     """Chunking is free, so the dry run reports the REAL token count — the
     number that decides what embedding will cost."""
     link_id = add_document(db)
-    embedder, qdrant = StubEmbedder(), StubQdrant()
+    embedder = StubEmbedder()
 
-    report = go(db, embedder=embedder, qdrant=qdrant, dry_run=True)
+    report = go(db, embedder=embedder, dry_run=True)
 
     assert report.chunks > 0
     assert report.tokens > 0
     assert embedder.batches == []
-    assert qdrant.calls == []
+    assert stored(db, link_id) == 0
     status, = one(db, "SELECT indexing_status FROM document_links WHERE id=%s", (link_id,))
     assert status == "pending"
 

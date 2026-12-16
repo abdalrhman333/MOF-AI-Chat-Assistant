@@ -12,7 +12,7 @@
      missing package must never stop a project manager getting an answer.
      Every test that breaks the tracer asserts the *answer still arrives*.
 
-Nothing here calls a paid API, touches the live vector store, or sends a
+Nothing here calls a paid API, touches the database, or sends a
 span to a real collector — the exporter is in-memory.
 """
 from __future__ import annotations
@@ -108,10 +108,9 @@ def test_retrieval_uses_the_cache_rather_than_building_per_question(monkeypatch)
 
 def test_warmup_reports_timings_for_every_client(monkeypatch):
     monkeypatch.setattr("pipeline.indexer.build_embedder", lambda s: object())
-    monkeypatch.setattr("pipeline.indexer.build_qdrant", lambda s: object())
     monkeypatch.setattr("Application.backend.answer.build_llm", lambda s: object())
     result = clients.warmup(SETTINGS, probe=False)
-    assert {"embedder", "vector_store", "llm"} <= set(result)
+    assert {"embedder", "llm"} <= set(result)
     assert isinstance(result["total_ms"], int)
 
 
@@ -122,11 +121,10 @@ def test_warmup_never_raises_when_a_client_cannot_be_built(monkeypatch):
         raise ConnectionError("endpoint unreachable")
 
     monkeypatch.setattr("pipeline.indexer.build_embedder", boom)
-    monkeypatch.setattr("pipeline.indexer.build_qdrant", lambda s: object())
     monkeypatch.setattr("Application.backend.answer.build_llm", lambda s: object())
     result = clients.warmup(SETTINGS, probe=False)
     assert "failed" in str(result["embedder"])
-    assert isinstance(result["vector_store"], int)
+    assert isinstance(result["llm"], int), "one failure must not stop the rest"
 
 
 def test_warmup_never_raises_when_the_probe_fails(monkeypatch):
@@ -138,7 +136,6 @@ def test_warmup_never_raises_when_the_probe_fails(monkeypatch):
             raise TimeoutError("slow")
 
     monkeypatch.setattr("pipeline.indexer.build_embedder", lambda s: Broken())
-    monkeypatch.setattr("pipeline.indexer.build_qdrant", lambda s: object())
     monkeypatch.setattr("Application.backend.answer.build_llm", lambda s: object())
     assert "failed" in str(clients.warmup(SETTINGS, probe=True)["probe"])
 
@@ -413,18 +410,17 @@ class _StubEmbedder:
         return type("R", (), {"data": [item]})()
 
 
-class _StubQdrant:
-    def query_points(self, **_kwargs):
-        point = type("P", (), {"score": 0.61234, "payload": {
-            "filename": "charter.docx", "doc_type": "Project Charter",
-            "page": 2, "section": "الميزانية",
-            "text": "SECRET-PASSAGE-TEXT الميزانية 22,900,000"}})()
-        return type("R", (), {"points": [point]})()
+class _StubStore:
+    def search(self, project_code, vector, limit):
+        return [ret.Passage(
+            rank=1, score=0.61234, filename="charter.docx",
+            doc_type="Project Charter", page=2, section="الميزانية",
+            text="SECRET-PASSAGE-TEXT الميزانية 22,900,000")]
 
 
 def _search_once(settings, spans_sink):
     ret.search(SESSION, "ما الميزانية؟", settings=settings,
-               embedder=_StubEmbedder(), qdrant=_StubQdrant())
+               embedder=_StubEmbedder(), store=_StubStore())
     tracing.shutdown()
     return {s.name: s for s in spans_sink.get_finished_spans()}
 

@@ -167,7 +167,8 @@ def test_the_app_role_cannot_bypass_row_level_security(admin, settings):
 # Fail-closed — the property that decides which way a mistake goes
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("table", ["projects", "document_links", "document_content"])
+@pytest.mark.parametrize("table", ["projects", "document_links", "document_content",
+                                   "document_chunks"])
 def test_an_unscoped_session_sees_nothing(app, corpus, table):
     """Forgetting to scope must yield zero rows, never every row.
 
@@ -310,6 +311,7 @@ def test_the_documented_set_local_form_behaves_identically(app, corpus):
     "VALUES ('X', 'y', 'x/y', 'z')",
     "UPDATE projects SET name_en = 'tampered'",
     "DELETE FROM document_content",
+    "DELETE FROM document_chunks",
     "UPDATE project_assignments SET username = 'tampered'",
 ])
 def test_the_app_role_cannot_write(app, corpus, statement):

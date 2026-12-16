@@ -111,7 +111,7 @@ class Reply:
 
 
 def _resolve_retrieval(session: Session, text: str, previous_question: str,
-                       settings: Settings, embedder, qdrant):
+                       settings: Settings, embedder, store):
     """Search for this turn, falling back to the previous question's context.
 
     **A fallback, not a rewrite, and the difference was measured.** On this
@@ -123,7 +123,7 @@ def _resolve_retrieval(session: Session, text: str, previous_question: str,
     retrieves the Risk Register. That is reference resolution, not noise.
 
     A follow-up carrying any topical noun of its own already retrieves fine,
-    because the collection is one project and the project record is always
+    because the search is inside one project and the project record is always
     present. So composing *every* query would spend an embedding where none
     is needed and would drag the old topic into a genuine change of subject.
     Composing only when the bare question found no evidence spends the extra
@@ -134,7 +134,7 @@ def _resolve_retrieval(session: Session, text: str, previous_question: str,
     minority of turns that need it.
     """
     found = search(session, text, settings=settings, embedder=embedder,
-                   qdrant=qdrant)
+                   store=store)
     floor = settings.answering.min_score
     if (found.above(floor) or not previous_question
             or not settings.conversation.retry_below_floor):
@@ -146,7 +146,7 @@ def _resolve_retrieval(session: Session, text: str, previous_question: str,
                             **{"enjaz.bare_score": found.best_score}):
         composed = f"{previous_question} {text}"
         retried = search(session, composed, settings=settings,
-                         embedder=embedder, qdrant=qdrant)
+                         embedder=embedder, store=store)
     # Both embeddings were paid for, so both are reported. An AC08 number
     # that hid the retry would understate the turns that are slowest.
     retried.embed_ms += found.embed_ms
@@ -246,7 +246,7 @@ def _handle(
     if previous_question and "retrieval" not in answer_kwargs:
         answer_kwargs["retrieval"] = _resolve_retrieval(
             session, text, previous_question, settings,
-            answer_kwargs.get("embedder"), answer_kwargs.get("qdrant"),
+            answer_kwargs.get("embedder"), answer_kwargs.get("store"),
         )
 
     answer = answer_question(session, text, settings=settings,

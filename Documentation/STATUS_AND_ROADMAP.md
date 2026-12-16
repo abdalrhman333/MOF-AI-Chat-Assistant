@@ -321,6 +321,7 @@
 | 2026-11-08 | A leaked credential is **rotated, not purged from history** | The `spm_app` password sat in tracked migration 013 across 112 commits. Rewriting every one of them carries real risk; one `ALTER ROLE` makes the old value dead text. Migration 021 rotates it and `apply_migrations.py` substitutes `${VAR}` from `.env`, so no migration need ever hold a secret again (§27) |
 | 2026-11-08 | Migration **013 is left unedited** | Editing an applied migration registers as drift, and its value is dead after 021. On a fresh database the pair composes correctly. A test allows 013 by name and fails any other migration with a literal password |
 | 2026-11-08 | **Rejected**: a container registry, and Codespaces | GHCR saves a two-minute local build and adds auth, tags and image-vs-source drift. Codespaces means 14 containers under Docker-in-Docker plus the corpus in the cloud, and dissolves the "runs on the owner's own PC" property the demo rests on (`MIGRATION.md` §7) |
+| 2026-12-16 | **The vectors move from Qdrant into Postgres (pgvector)** — one table, row-level security, filled by re-indexing | One less service, and a document and its vectors become one transaction. Search quality measured identical (§34). Supersedes "one Qdrant collection per project" |
 
 ---
 
@@ -805,6 +806,57 @@ What is real, and belongs to the chat backend: Arabic scores ~0.40 against
 English's ~0.60, and the correct chunk often ranks 2nd–3rd rather than 1st.
 That is **ranking**, not retrieval — the answer is in the results every
 time.
+
+---
+
+## 34. The vectors move into Postgres (2026-12-16)
+
+**Tests: 1,036 Python, 157 JavaScript.** Qdrant is replaced by pgvector in
+the existing Postgres. The owner's decision, for a simpler system — not
+because Qdrant was failing. The reasoning is `SOLUTION_ARCHITECTURE.md`
+§4.2.
+
+### 34a. What was measured
+
+The same 29 tagged questions, before and after:
+
+| | Qdrant | pgvector |
+|---|---|---|
+| MRR | 0.845 | **0.845** |
+| recall @1 / @3 / @5 | 0.79 / 0.90 / 0.90 | **0.79 / 0.90 / 0.90** |
+| Search time, median | 4 ms (from Windows) | **3.4 ms** (inside the app container) |
+
+28 of 29 questions return the same eight chunks. The other differs only in
+eighth place, between near-identical scores.
+
+⚠️ **Measured from Windows, the new search reads ~45 ms.** 40 of those are
+the Windows-to-Docker network handling a 32 KB question vector, not the
+database — the query itself takes under 2 ms. Measure from inside the
+container before concluding that anything is slow.
+
+### 34b. What changed
+
+- **Image** `postgres:16-alpine` → `pgvector/pgvector:0.8.7-pg16-trixie`, on a
+  **new** data folder, filled by export and import. Every table matched its
+  original by checksum. Why the old folder must not be reused:
+  `INFRASTRUCTURE.md` §4.4e.
+- **Migration 023** creates `document_chunks`, its policy, and marks every
+  document `pending` so the next run fills it. OCR is not repeated.
+- **Indexing** writes a document's chunks and its status in one transaction.
+  If that fails, the previous chunks survive.
+- **Search** runs as `spm_app`, so row-level security applies to it.
+  `retrieval_eval` uses the same path, so it measures what users get.
+
+### 34c. The way back, and what is left
+
+Switching to the previous commit and running `docker compose up -d --build`
+returns to Qdrant: its container, its data, and the old `postgres-spm` folder
+are all untouched. An export taken before the move is in
+`D:\MOF_Installations\backups\2026-12-16-before-pgvector`.
+
+Left for when Qdrant is finally removed: its container, `QDRANT_*` settings,
+`qdrant-client`, and the pictures that still show it — `SYSTEM_WORKFLOW.html`,
+`Enjaz_Solution_Guide.docx` and the ERD PDF.
 
 ---
 

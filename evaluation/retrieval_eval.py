@@ -35,6 +35,8 @@ import time
 from dataclasses import dataclass, field
 
 from evaluation.dataset import Dataset, Question, load, validate_against_corpus
+from Application.backend import db
+from Application.backend.retrieval import ChunkStore
 from pipeline.config import Settings, get_settings
 from pipeline.db import admin_connection
 
@@ -146,28 +148,15 @@ def embed_questions(questions: list[Question], settings: Settings,
     return [item.embedding for item in ordered]
 
 
-def search(qdrant, settings: Settings, project: str,
-           vector: list[float], limit: int) -> list[Hit]:
-    """Search exactly one project's collection.
+def search(store, project: str, vector: list[float], limit: int) -> list[Hit]:
+    """Search exactly one project, through the application's own store.
 
-    The collection name comes from settings, so this cannot accidentally
-    query a shared index — there isn't one. That is the AC09 isolation
-    property, and it applies to the evaluation harness as much as to the
-    application.
+    The same code and the same restricted database role a user's question
+    goes through, so what is measured here is what users get — row-level
+    security included.
     """
-    collection = settings.qdrant.collection_for(project)
-    response = qdrant.query_points(
-        collection_name=collection, query=vector, limit=limit, with_payload=True,
-    )
-    return [
-        Hit(
-            rank=index + 1,
-            filename=(point.payload or {}).get("filename", ""),
-            score=float(point.score),
-            section=(point.payload or {}).get("section", ""),
-        )
-        for index, point in enumerate(response.points)
-    ]
+    return [Hit(rank=p.rank, filename=p.filename, score=p.score, section=p.section)
+            for p in store.search(project, vector, limit)]
 
 
 def run(
@@ -179,13 +168,13 @@ def run(
     settings: Settings | None = None,
     connection=None,
     embedder=None,
-    qdrant=None,
+    store=None,
     dataset: Dataset | None = None,
 ) -> Report:
     """Score the question set.
 
     Everything external is injectable, so the tests exercise the whole
-    scoring path against stubs — no paid call, no live vector store.
+    scoring path against stubs — no paid call, no live database.
     """
     settings = settings or get_settings()
     dataset = dataset or load(questions_path or settings.evaluation.questions_path)
@@ -212,14 +201,13 @@ def run(
 
     started = time.time()
     embedder = embedder or _build_embedder(settings)
-    qdrant = qdrant or _build_qdrant(settings)
+    store = store or ChunkStore(settings)
 
     vectors = embed_questions(selected, settings, embedder)
     for question, vector in zip(selected, vectors):
         outcome = Outcome(question=question)
         try:
-            outcome.results = search(qdrant, settings, question.project,
-                                     vector, search_limit)
+            outcome.results = search(store, question.project, vector, search_limit)
         except Exception as exc:                          # noqa: BLE001
             outcome.error = f"{type(exc).__name__}: {exc}"
         report.outcomes.append(outcome)
@@ -241,11 +229,6 @@ def _check_corpus(dataset: Dataset, connection) -> None:
 def _build_embedder(settings: Settings):
     from pipeline.indexer import build_embedder
     return build_embedder(settings)
-
-
-def _build_qdrant(settings: Settings):
-    from pipeline.indexer import build_qdrant
-    return build_qdrant(settings)
 
 
 # ---------------------------------------------------------------------------
@@ -371,11 +354,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     import pathlib
-    report = run(
-        project=args.project, lang=args.lang, dry_run=args.dry_run,
-        limit=args.limit,
-        questions_path=pathlib.Path(args.questions) if args.questions else None,
-    )
+    try:
+        report = run(
+            project=args.project, lang=args.lang, dry_run=args.dry_run,
+            limit=args.limit,
+            questions_path=pathlib.Path(args.questions) if args.questions else None,
+        )
+    finally:
+        db.close_pool()
     print(json.dumps(to_dict(report), ensure_ascii=False, indent=2) if args.json
           else format_report(report, show_misses=not args.quiet_misses))
     # A run that could not score every question is not a usable baseline.

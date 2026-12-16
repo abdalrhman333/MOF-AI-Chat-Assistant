@@ -236,20 +236,6 @@ def test_overlap_carries_context_between_chunks():
 
 
 # ---------------------------------------------------------------------
-# Payload contract — changing this means re-indexing the whole corpus
-# ---------------------------------------------------------------------
-
-def test_payload_contains_every_documented_field():
-    chunk = chunk_markdown("## S\n\nSome content.", doc_title="Doc")[0]
-    payload = chunk.to_payload(project_code="PRJ-01", document_link_id=7,
-                               filename="f.docx", doc_type="Charter")
-    for field in ("text", "page", "section", "chunk_index", "char_start",
-                  "char_end", "has_table", "project_code",
-                  "document_link_id", "filename", "doc_type"):
-        assert field in payload, f"payload lost documented field: {field}"
-
-
-# ---------------------------------------------------------------------
 # Real Document Intelligence output
 # ---------------------------------------------------------------------
 

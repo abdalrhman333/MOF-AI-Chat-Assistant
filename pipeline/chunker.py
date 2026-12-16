@@ -88,19 +88,6 @@ class Chunk:
     char_end: int
     has_table: bool = False
 
-    def to_payload(self, **extra) -> dict:
-        payload = {
-            "text": self.body,
-            "page": self.page,
-            "section": self.section,
-            "chunk_index": self.chunk_index,
-            "char_start": self.char_start,
-            "char_end": self.char_end,
-            "has_table": self.has_table,
-        }
-        payload.update(extra)
-        return payload
-
 
 def _parse_blocks(markdown: str) -> list[Block]:
     """Walk the RAW markdown once, emitting blocks with page numbers and

@@ -33,14 +33,13 @@ rather than trusting any document, including this one.**
 | **Languages** | Arabic, English, and mixed. The model detects the language and answers in it |
 | **Grounding** | Retrieval over the project's own documents + its live SPM record + its risk, issue, change-request and deliverable registers |
 | **Citations** | Every answer names its sources. No source, no claim |
-| **Isolation** | One project per session. Separate Qdrant collection per project *and* Postgres row-level security |
+| **Isolation** | One project per session, enforced by Postgres row-level security on the data *and* the document vectors |
 | **Refusals** | Out of scope, no data changes, no guessing — each limit stated to the user is one the system actually enforces |
 
 ## How it is built
 
 ```
-Browser ── FastAPI (chat-api) ── Postgres (SPM data, RLS)
-                 │               Qdrant   (vectors, one collection per project)
+Browser ── FastAPI (chat-api) ── Postgres (SPM data + vectors via pgvector, RLS)
                  │               Redis    (conversations, locks, Celery)
                  └── Azure OpenAI (answers + embeddings)
 

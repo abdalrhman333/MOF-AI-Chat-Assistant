@@ -27,7 +27,7 @@ import pytest
 from Application.backend import answer as ans
 from Application.backend.errors import BackendUnavailable
 from tests.test_answering import (CORPUS, SESSION, StubEmbedder, StubLLM,
-                                  StubQdrant, settings)
+                                  StubStore, settings)
 
 PAYLOAD = {"language": "ar", "intent": "project_question",
            "answer": "الميزانية المعتمدة هي 22,900,000 ريال.",
@@ -79,7 +79,7 @@ def run(llm, on_text=None, **kw):
     collected = []
     answer = ans.answer_question(
         SESSION, "ما الميزانية؟", settings=settings(),
-        embedder=StubEmbedder(), qdrant=StubQdrant(CORPUS), llm=llm,
+        embedder=StubEmbedder(), store=StubStore(CORPUS), llm=llm,
         on_text=on_text if on_text is not None else collected.append, **kw)
     return answer, collected
 
@@ -94,7 +94,7 @@ def test_streaming_and_not_streaming_produce_the_same_answer():
     streamed, _ = run(StreamingLLM())
     normal = ans.answer_question(
         SESSION, "ما الميزانية؟", settings=settings(),
-        embedder=StubEmbedder(), qdrant=StubQdrant(CORPUS),
+        embedder=StubEmbedder(), store=StubStore(CORPUS),
         llm=StubLLM(raw=body), project_record=None)
 
     assert streamed.text == normal.text
@@ -226,7 +226,7 @@ def test_without_on_text_the_call_is_not_streamed():
     llm = StubLLM()
     answer = ans.answer_question(
         SESSION, "what?", settings=settings(), embedder=StubEmbedder(),
-        qdrant=StubQdrant(CORPUS), llm=llm, project_record=None)
+        store=StubStore(CORPUS), llm=llm, project_record=None)
     assert "stream" not in llm.calls[0]
     assert answer.timings.first_token_ms is None
 

@@ -18,7 +18,7 @@ open it" reference.
 |---|---|---|
 | `Documentation\` | This file + `SOLUTION_ARCHITECTURE.md`, `INFRASTRUCTURE.md`, `STATUS_AND_ROADMAP.md`, `NEXT_BUILD_PIPELINE.md`, `NEXT_BUILD_CHAT_BACKEND.md`, `START_HERE.md`, `SYSTEM_WORKFLOW.html`, `Enjaz_Solution_Guide.docx` (plain-language guide for non-technical readers — how the solution was built, Stages 1–16), `AI_SOLUTION_PLAYBOOK.md` (**a generic template for colleagues starting their own AI use case** — tools, structure, build order, starting settings, rules, release checklist), `UC3_Enterprise_Assistant_ERD.pdf` + `diagrams\uc3_erd.py` (**the ERD as a printable two-page A3 document and the script that generates it**), `SPM_DATA_MODEL_ERD.md` (**the end-to-end ERD against the official SPM schema v0.3, sheet UC3** — 11 entities, 119 fields with types, mapped onto our tables; what exists, what to add, open questions), `MIGRATION.md` (**moving the whole solution to another device** — what travels, what rebuilds itself, what the corpus's 13 real documents mean for pushing it anywhere) | Small text, versioned with the code it describes |
 | `My_Prompts\` | `SOLUTION_SCOPE.md` (BRD-derived scope, assistant-authored) + `PRE_PIPELINE_ENHANCEMENTS.md` (user-authored) | Requirements/planning source material |
-| `infra\` | `docker-compose.yml`, `.env` / `.env.example`, `postgres-spm\init\` (one-time) + `migrations\` (22 SQL files, ongoing), `apply_migrations.py`, `README.md` | All infrastructure-as-code |
+| `infra\` | `docker-compose.yml`, `.env` / `.env.example`, `postgres-spm\init\` (one-time) + `migrations\` (23 SQL files, ongoing), `apply_migrations.py`, `README.md` | All infrastructure-as-code |
 | `scripts\` | `bootstrap.ps1` — brings the system up on a machine holding only a clone: checks the prerequisites and the four things git deliberately does not carry (`infra/.env`, the corpus, the licensed font, the OCR cache), starts all 14 containers, applies the migrations, runs the tests. **Deliberately stops short of the ingestion pipeline**, because Stage 1 is billed per page; it prints that command instead. `-CheckOnly` changes nothing | Setup is the one thing a new machine cannot read out of the running system, because there isn't one yet. Pure ASCII on purpose — PowerShell 5.1 reads a BOM-less `.ps1` as ANSI, and one em dash breaks the parse |
 | `mock-data\` | `spm_manifest.json` — the 8-project / 4-user / 45-document source data | Small structured data, worth versioning |
 | `pipeline\` | `config.py` (all settings), `chunker.py`, `db.py` (the `spm_admin` connection), `scanner.py` (Stage 0 — discovery), `ocr.py` (Stage 1 — extraction, with transient-error retries), `classify.py` + `doc_type_labels.json` (Stage 1b — document type, labels held as **data**), `native_extract.py` (Office fallback), `indexer.py` (Stages 2+3 — chunk, embed, index), `llm_client.py` (**the Azure client constructor — it lives HERE, not in `Application\`, because the pipeline image contains only `pipeline\`; importing it across the boundary broke the classify stage in the container, §31c**), `locking.py` (cross-process stage locks), `tasks.py` (Celery tasks + schedule; retries a stage that cannot connect), `run_record.py` (the outcome of the last full run, kept in Redis), `status.py` (operational health check, judged on the last successful run) | Builds the knowledge base. Complete, and runs as a containerised worker. The chat application lives in `Application\` |
@@ -42,7 +42,7 @@ downloaded/created for this project stays under D:, nothing touches C:."
 |---|---|---|
 | `docker-data\` | Docker Desktop's entire engine disk (images, containers, named volumes) | Relocated via Docker Desktop's own Settings GUI so nothing Docker-related lands on C: |
 | `tools\dbeaver-ce-portable\` | DBeaver Community Edition (~201 MB, portable, no installer, bundles its own JRE) | Requested: a visual Postgres browser, kept off C: |
-| `volumes\<service>\` | Bind-mounted persistent data per container: `postgres-spm` (82 MB), `qdrant` (4.0 GB — almost all preallocated write-ahead log, not the 749 vectors), `redis`, `langfuse-postgres`, `langfuse-redis`, `langfuse-minio`, `grafana-lgtm`, `pipeline-beat`, `portainer`. 4.4 GB in all; `MIGRATION.md` §5 says which of these are worth carrying to another machine and which rebuild for under a cent | Each container's data as plain, inspectable folders. (`langfuse-clickhouse` is the one exception — a named Docker volume instead, because ClickHouse's storage engine needs real POSIX rename semantics the Windows bind-mount bridge can't provide; still physically on D:, inside `docker-data\`, just not a visible folder here — see `INFRASTRUCTURE.md` §4.1) |
+| `volumes\<service>\` | Bind-mounted persistent data per container: `postgres-spm-pgvector` (76 MB, vectors included), `redis`, `langfuse-postgres`, `langfuse-redis`, `langfuse-minio`, `grafana-lgtm`, `pipeline-beat`, `portainer`. 4.4 GB in all; `MIGRATION.md` §5 says which of these are worth carrying to another machine and which rebuild for under a cent | Each container's data as plain, inspectable folders. (`langfuse-clickhouse` is the one exception — a named Docker volume instead, because ClickHouse's storage engine needs real POSIX rename semantics the Windows bind-mount bridge can't provide; still physically on D:, inside `docker-data\`, just not a visible folder here — see `INFRASTRUCTURE.md` §4.1) |
 
 ### `D:\MOF_DataSample\` — the mock document corpus (not in git — bulky, binary)
 
@@ -57,8 +57,8 @@ downloaded/created for this project stays under D:, nothing touches C:."
 
 | Container | Image | Purpose | Access |
 |---|---|---|---|
-| `mof-postgres-spm` | postgres:16-alpine | SPM data: projects, users, assignments, document links | `localhost:5432` · `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data` · or DBeaver |
-| `mof-qdrant` | qdrant/qdrant | Vector store — **10 collections, 749 points**, one collection per project | http://localhost:6333/dashboard · the page loads without a key but the API 401s, so paste `QDRANT_API_KEY` into its **API Key** box first |
+| `mof-postgres-spm` | pgvector/pgvector:0.8.7-pg16-trixie | SPM data (projects, users, assignments, document links) **and the 749 document vectors** | `localhost:5432` · `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data` · or DBeaver |
+| `mof-qdrant` | qdrant/qdrant | **Retired 2026-12-16** — nothing reads it. Kept as a way back, safe to remove (`STATUS_AND_ROADMAP.md` §34) | — |
 | `mof-redis` | redis:7-alpine | Celery broker + result backend for the ingestion worker, and the store behind the cross-process stage locks | `localhost:6379` |
 | `mof-langfuse-web` | langfuse/langfuse:3 | LLM tracing UI | http://localhost:3001 |
 | `mof-langfuse-worker` | langfuse/langfuse-worker:3 | Langfuse background processing | internal |
@@ -100,7 +100,7 @@ See `STATUS_AND_ROADMAP.md` §22.
 | Library | Version | Why |
 |---|---|---|
 | `psycopg[binary]` | 3.3.4 | Postgres driver |
-| `qdrant-client` | 1.19.0 | Qdrant client |
+| `qdrant-client` | 1.19.0 | Unused since 2026-12-16; goes when the Qdrant container does |
 | `celery[redis]` | 5.6.3 | Task queue — chosen over a lighter alternative for maturity, deliberately, after weighing the tradeoff |
 | `azure-ai-documentintelligence` | 1.0.2 | OCR API client |
 | `openai` | 2.53.0 | Azure OpenAI client (LLM + embeddings) |
@@ -162,7 +162,7 @@ http://localhost:8000. What remains deferred is deferred on purpose:
 
 ```bash
 docker ps --format "{{.Names}}: {{.Status}}"                     # 14 containers
-python infra/postgres-spm/apply_migrations.py --status           # 22 applied, 0 pending
+python infra/postgres-spm/apply_migrations.py --status           # 23 applied, 0 pending
 .venv/Scripts/python -m pytest tests/ -q                         # 1023 passed
 find /d/MOF_DataSample -maxdepth 1 -type d                       # 9 project folders
 
@@ -205,12 +205,9 @@ A chat turn appears in both as
 `POST /api/conversations/{token}/messages` → `chat.turn` →
 `retrieval.embed`, `retrieval.search`, `spm.fetch`, `chat gpt-5.4-mini`.
 
-Qdrant's dashboard (http://localhost:6333/dashboard) loads without a key
-but its API returns 401, so it looks broken until you paste
-`QDRANT_API_KEY` into its **API Key** box. To check it from the terminal
-instead — settings supply the key, nothing is typed:
+The document vectors are rows in `document_chunks`:
 
 ```bash
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -c "from qdrant_client import QdrantClient; from pipeline.config import get_settings; s=get_settings(); q=QdrantClient(url=s.qdrant.url, api_key=s.qdrant.api_key); [print(f'{c.name:<26} {q.count(c.name).count:>4}') for c in q.get_collections().collections]"
-#   -> 10 collections, 749 points
+MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
+#   -> 10 projects, 749 rows in total
 ```

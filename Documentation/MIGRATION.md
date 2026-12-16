@@ -4,7 +4,7 @@
 machine it was built on.
 
 This is not a rebuild. The repository already carries the Compose file, the
-`Dockerfile`, all 22 migrations and every seed, so most of the system
+`Dockerfile`, all 23 migrations and every seed, so most of the system
 reconstructs itself from a clone. Four things it deliberately does not carry
 — and one of those is a decision rather than a copy.
 
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
 `scripts/bootstrap.ps1` checks the prerequisites and the four uncarried
-assets, brings up all 14 containers, applies the 22 migrations and runs the
+assets, brings up all 14 containers, applies the 23 migrations and runs the
 test suite. It **does not run the ingestion pipeline**, because Stage 1 is
 billed per page; it prints that command for you to run deliberately (§5).
 
@@ -189,15 +189,13 @@ What migrations do not rebuild is the **extracted text** and the
 
 | | Rebuild it | Carry it |
 |---|---|---|
-| Postgres (`postgres-spm`, 82 MB) | Re-runs OCR: **~$1.50** for 58 documents / ~154 pages | Copy, and nothing is re-billed |
-| Qdrant (4.0 GB) | Re-embeds: **under a cent** | Copy |
+| Postgres (`postgres-spm-pgvector`, 76 MB — the vectors included) | Re-runs OCR: **~$1.50** for 58 documents / ~154 pages | Copy, and nothing is re-billed |
 | Langfuse + Grafana (~4.2 GB) | Starts empty | Only if you want the old traces |
 
-**Recommended: carry Postgres, rebuild Qdrant.** The 82 MB directory holds
-the `document_content` OCR cache, which is the only expensive thing here.
-Qdrant's 4.0 GB is almost entirely preallocated write-ahead-log files
-(`open-1`, `open-2` per collection), not the 749 vectors, which are tiny —
-so copying it moves mostly empty space to save a fraction of a cent.
+**Recommended: carry Postgres.** It holds the `document_content` OCR cache,
+which is the only expensive thing here, and the vectors with it. Ignore the
+old `postgres-spm` and `qdrant` folders: nothing uses them since 2026-12-16
+(`INFRASTRUCTURE.md` §4.4e).
 
 ⚠️ **Stop the stack before copying any data directory.** `docker compose
 down` first. Copying a live Postgres data directory produces a corrupt one,
@@ -207,7 +205,7 @@ and it will not announce itself until something reads the wrong page.
 cd infra && docker compose down
 ```
 
-Then copy `D:\MOF_Installations\volumes\postgres-spm` to the same relative
+Then copy `D:\MOF_Installations\volumes\postgres-spm-pgvector` to the same relative
 place under the new machine's `DATA_ROOT`.
 
 ---
@@ -254,8 +252,8 @@ place under the new machine's `DATA_ROOT`.
    docker compose exec pipeline-worker python -m pipeline.tasks ingest --wait
    ```
 10. **Verify against §3 of `START_HERE.md`**, not against this file: 14
-    containers, 22 migrations applied, 9 projects, 9 Qdrant collections /
-    749 points, 1,023 tests, and a real sign-in at http://localhost:8000.
+    containers, 23 migrations applied, 10 projects, 749 rows in
+    `document_chunks`, 1,036 tests, and a real sign-in at http://localhost:8000.
 
 ---
 
