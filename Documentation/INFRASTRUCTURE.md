@@ -1,6 +1,6 @@
 # Infrastructure — MOF Enjaz Chatbot
 
-**Last verified:** 2026-08-12
+**Last verified:** 2026-12-16
 **Machine:** owner's own PC — Windows, RTX 3070, 32GB RAM, Docker Desktop
 (Compose v5, WSL2 backend)
 
@@ -11,7 +11,7 @@ see `SOLUTION_ARCHITECTURE.md`.
 **Standing this up on a different machine?** `scripts\bootstrap.ps1` does
 the sequence below and checks its own prerequisites first; `MIGRATION.md`
 covers what has to travel, what rebuilds itself from a clone, and whether
-the 4.4 GB under `D:\MOF_Installations\volumes` is worth copying (mostly
+the ~0.5 GB under `D:\MOF_Installations\volumes` is worth copying (mostly
 not — §5 there). This file remains the reference for what each service is
 and what has gone wrong with it.
 
@@ -118,7 +118,7 @@ D:\MOF Enjaz Chatbot\infra\        <- tracked in the repo
   .env.example                      <- template, safe to commit
   postgres-spm\init\                <- SQL run ONCE on first container creation
                                         (extensions only)
-  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-014).
+  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-023).
                                         Apply with the runner, never by hand
                                         — see §7b.
   postgres-spm\apply_migrations.py  <- the migration runner
@@ -565,7 +565,7 @@ A forgotten `WHERE` clause stops being a breach:
 
 ```sql
 -- as spm_app, scoped to PRJ-01
-SELECT * FROM document_links;   -- 5 rows, all PRJ-01 (not 58 across 9 projects)
+SELECT * FROM document_links;   -- 5 rows, all PRJ-01 (not all 59 across 10 projects)
 SELECT * FROM document_links WHERE project_code = 'PRJ-03';   -- 0 rows
 ```
 
@@ -625,28 +625,21 @@ sheet).
 split.** RLS is granted per table: a register created without a policy is
 readable across every project and nothing warns. See §7c.
 
-Current data (2026-08-08, registers 2026-11-03): 9 projects, 4 users,
-6 assignments, **58 document links, all 58 carrying a real SHA-256 and a
-real `file_path`**, plus **64 risks, 21 issues, 12 change requests and
-27 deliverables**
-(Stage 0 has run, so the seeded placeholders are gone), and **58
-`document_content` rows — the full corpus is OCR'd** (Stage 1). All 58 are
-now `indexing_status='indexed'` with a `chunk_count` and `indexed_at`:
-Stages 2+3 have run, and **749 vectors across 10 projects live in
-`document_chunks`**. Query it
+Current data (2026-12-16): 10 projects, 4 users, 7 assignments, **59
+document links**, all with a real SHA-256 and `file_path`, all extracted and
+all `indexed`; **749 vectors** in `document_chunks`; and 64 risks, 21 issues,
+12 change requests and 27 deliverables. Query it
 via `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data`, or
 visually via DBeaver (§3) — see `STATUS_AND_ROADMAP.md` §7 for exactly
 what's in `TEST-PROJECT`.
 
-`document_content` records **155 pages** of extraction in **3.3 MB**, of
-which **154 were billed** — the one fallback-extracted document counts as
-a page but cost nothing. The raw
-Document Intelligence JSON is ~9.3 MB, and Postgres TOAST-compresses it.
+`document_content` records **210 pages** of extraction, of which **209 were
+billed** — the one fallback-extracted document cost nothing.
 Which extractor produced each row is recorded:
 
 ```sql
 SELECT ocr_model, count(*) FROM document_content GROUP BY 1;
---  prebuilt-layout    | 57
+--  prebuilt-layout    | 58
 --  native:python-docx |  1   <- DI rejected this file; see SOLUTION_ARCHITECTURE.md 4.9
 ```
 

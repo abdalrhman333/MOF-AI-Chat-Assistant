@@ -12,11 +12,12 @@ Application/
     errors.py       access/session failures, as types rather than strings
     db.py           the spm_app connection pool + the scoped transaction
     session.py      the AC09 session gate — the security boundary
-    retrieval.py    vector search, scoped by Session, never by project code
+    retrieval.py    vector search in Postgres (pgvector), scoped by Session,
+                    never by project code
     spm.py          the live project record — the second grounding source
     answer.py       THE SYSTEM PROMPT — the whole router — plus the LLM
                     call and citation resolution (AC01, AC02, AC05-AC07)
-    messages.py     the only two strings the model does not write
+    messages.py     the only three strings the model does not write
     answer.py also bounds `follow_ups`: up to three suggested next
                     questions, empty after a refusal. The model proposes;
                     what reaches the screen is decided here
@@ -26,7 +27,7 @@ Application/
                     parse owns the citations, language and intent
     conversation.py THE ENTRY POINT — Conversation (AC03/AC04), history,
                     the follow-up retry, then delegation to answer.py
-    clients.py      the embedding / vector / LLM clients, cached per
+    clients.py      the embedding and LLM clients, cached per
                     Settings. An AC08 fix: rebuilding them cost ~2.3s a
                     question. Call warmup() once at startup
     api/

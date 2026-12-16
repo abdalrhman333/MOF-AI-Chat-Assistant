@@ -1,6 +1,6 @@
 # Solution Architecture — MOF Enjaz Chatbot
 
-**Last verified:** 2026-09-14
+**Last verified:** 2026-12-16
 
 This document describes **what the solution must do** (derived from the
 BRD) and **how we decided to build it** — the retrieval architecture, the
@@ -288,7 +288,7 @@ DDL for every project, for isolation row-level security already gives).
 filter-based, which is the identical weakness we had rejected there:
 
 ```sql
-SELECT * FROM document_links;   -- before RLS: all 58 rows, 9 projects, no error
+SELECT * FROM document_links;   -- before RLS: every row of every project, no error
 ```
 
 Migration `013` closes it. Two roles: the pipeline keeps using `spm_admin`
@@ -340,7 +340,7 @@ persistent data — lives under `D:\MOF_Installations`, never C:. See
 
 **A consequence worth stating: the deployment is reproducible from the
 repository, and the corpus is deliberately not part of it.** The Compose
-file, the `Dockerfile` and all 21 migrations are tracked, so a clone
+file, the `Dockerfile` and all 23 migrations are tracked, so a clone
 rebuilds the stack and reseeds every table — which is what makes moving to
 another machine a copy of four things rather than a rebuild
 (`MIGRATION.md`). The documents stay outside git, and not only for size:
@@ -562,8 +562,8 @@ Known limits, recorded rather than smoothed over:
 Implemented in `pipeline/indexer.py`. `NEXT_BUILD_PIPELINE.md` describes
 chunk+embed and index as two stages; they were built as **one**, and the
 reason is what the work costs. Chunking is free and deterministic;
-embedding is billed per token. A stage boundary between them ends with 678
-vectors that nothing has stored — carried across a process boundary in
+embedding is billed per token. A stage boundary between them ends with hundreds
+of vectors that nothing has stored — carried across a process boundary in
 memory, or written to a temporary table whose only purpose is to bridge two
 modules. **An embedding that isn't persisted is money spent and thrown
 away**, so the paid step and the durable write belong in one per-document
@@ -574,21 +574,20 @@ row, just confidently incorrect retrieval:
 
 | Rule | What breaks without it |
 |---|---|
-| Point IDs are `uuid5(namespace, "link_id:chunk_index")` | Re-running duplicates every vector instead of upserting. The namespace UUID is fixed and must never be regenerated — changing it orphans the entire index |
-| **Delete this document's vectors before writing new ones** | Upserting alone overwrites matching indices but leaves surplus points behind when an edited document yields *fewer* chunks. Those orphans stay retrievable, answering current questions with deleted content |
-| Embed `chunk.text`, not `chunk.body` | The breadcrumb is what makes a vector mean anything (§4.6). The payload still carries `body`, so citations render cleanly |
-| Re-sort embedding results by the API's own `index` | Trusting arrival order pairs every vector with the wrong payload. Nothing anywhere reports it |
+| The primary key is (`document_link_id`, `chunk_index`) | Re-running could store the same passage twice. The database refuses it |
+| **Delete this document's vectors before writing new ones** | Replacing matching rows alone leaves surplus ones behind when an edited document yields *fewer* chunks. Those orphans stay retrievable, answering current questions with deleted content |
+| Embed `chunk.text`, not `chunk.body` | The breadcrumb is what makes a vector mean anything (§4.6). The stored row carries `body`, so citations render cleanly |
+| Re-sort embedding results by the API's own `index` | Trusting arrival order pairs every vector with the wrong text. Nothing anywhere reports it |
 
 **Failed documents are retried by default — the opposite of Stage 1.** That
 is cost asymmetry, not inconsistency: re-OCRing a broken file re-bills per
 page, while re-embedding the entire corpus costs under a cent. When
 retrying is nearly free, hiding failures serves nobody.
 
-**Verified end to end (2026-08-08):** 58/58 documents, 678 chunks, 295,232
-tokens, 9 collections, Qdrant point counts matching Postgres on every
-project, 0 cross-project contamination, and a re-run reporting 0
-candidates. Retrieval works: *"ما هي أعلى المخاطر المسجلة في المشروع؟"*
-against `project_PRJ-03` returns that project's risk register as both top
+**Verified end to end (2026-12-16, pgvector):** 59/59 documents, 749 chunks,
+330,944 tokens, stored vectors matching `chunk_count` on every project, and
+a re-run reporting 0 candidates. Retrieval works: *"ما هي أعلى المخاطر المسجلة في المشروع؟"*
+in `PRJ-03` returns that project's risk register as both top
 hits.
 
 **A hypothesis that was tested and rejected — recorded so it isn't

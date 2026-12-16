@@ -14,7 +14,7 @@ signed-in session driven end to end in a browser: sign-in, project lock, a
 cited answer on PRJ-02, refresh, the knowledge base, and sign-out.
 Earlier state, still accurate — infra, full SPM schema (23 migrations,
 row-level security enabled), complete mock corpus, and **the entire
-ingestion pipeline built and run over all 58 documents**: discovery → OCR →
+ingestion pipeline built and run over all 59 documents**: discovery → OCR →
 chunk → embed → store, the vectors living in **Postgres (pgvector)** under
 the same row-level security as everything else. Retrieval quality is measured, not guessed
 (`evaluation/`). `Application/` holds the AC09 session gate, grounded
@@ -32,7 +32,7 @@ reproduce, and why is unresolved** — §29b, rather than quietly treating it
 as fixed. The benchmark **now covers the registers** — 12 questions in
 `evaluation/register_questions.json`, appended by `latency_bench` and
 reported as their own kind, so a slow family cannot hide inside a healthy
-aggregate (§30a). 30/30 within budget, p95 3019 ms. ⚠️ Benchmark against
+aggregate (§30a). On pgvector (2026-12-16): 30/30 within budget, p95 3829 ms. ⚠️ Benchmark against
 `127.0.0.1`, never `localhost`, which stalls a flat ~2 s on IPv6 here (§29c).
 
 Run the whole thing, and check it:
@@ -155,7 +155,7 @@ This is a **different use case** than a colleague's separate build
 | — | `Enjaz_Solution_Guide.docx` | **For non-technical readers / stakeholders.** Plain-language guide to the whole solution: what it does, how it works, why each choice was made, and how to rebuild it. Not needed for development work |
 | — | `AI_SOLUTION_PLAYBOOK.md` | **A template for colleagues starting a different AI use case.** Generic, not about this project: which tools to use, how to structure the solution, the build order, starting settings, the rules to follow, and a release checklist |
 | — | `UC3_Enterprise_Assistant_ERD.pdf` | **The ERD as a two-page A3 document**, in the same house style as the UC2 diagram: cover with at-a-glance figures, then every entity, field and key with crow's-foot cardinality, a legend and eight numbered design notes. Regenerate with `python Documentation/diagrams/uc3_erd.py` |
-| — | `MIGRATION.md` | **Moving the whole solution to another device.** What has to travel and what rebuilds itself from the clone; the four things git deliberately does not carry; whether to copy the 4.4 GB of container data or re-bill the OCR; and why the corpus's 13 real documents must not be pushed to GitHub. Driven by `scripts\bootstrap.ps1` |
+| — | `MIGRATION.md` | **Moving the whole solution to another device.** What has to travel and what rebuilds itself from the clone; the four things git deliberately does not carry; whether to copy the container data or re-bill the OCR; and why the corpus's 13 real documents must not be pushed to GitHub. Driven by `scripts\bootstrap.ps1` |
 | — | `SPM_DATA_MODEL_ERD.md` | **The end-to-end data model against the official SPM schema** (`NCGR_AI_SPM_Input_Data_Schema v0.3`, sheet UC3). All 11 SPM entities and 119 fields with types, mapped column by column onto what we built — what exists, what must be added, and the four questions for the Enjaz team. Mermaid ERD, 14 entities |
 
 The original BRD-derived scope document also lives at
@@ -311,7 +311,7 @@ A healthy no-op run looks like this — every stage reporting nothing to do:
 |---|---|
 | `"skipped": true, "reason": "…already running"` | Another run holds that stage's lock. Not an error — it stood down deliberately |
 | CLI exits **2**, `Stage 1 OCR — SKIPPED` | Same, from a hand-run command while the worker is busy |
-| `RuntimeError: DOCUMENT_ROOT does not exist` | Wrong root. Fails once, loudly, instead of marking 58 documents failed |
+| `RuntimeError: DOCUMENT_ROOT does not exist` | Wrong root. Fails once, loudly, instead of marking every document failed |
 | `No files found anywhere under DOCUMENT_ROOT … database already holds N` | Root points somewhere wrong; refused so existing rows aren't all reported missing |
 | `file_path is absolute … run pipeline.scanner` | A row predating the relative-path fix. One scan repairs it |
 | `"ok": false` with a stage `error` | That stage raised; the later stages still ran. Check `error_message` in `document_links` |
@@ -337,8 +337,8 @@ third-party packages, so the database can be rebuilt without the venv.
 
 **Measuring retrieval quality.** `evaluation/` holds 29 tagged questions
 and scores them, so a change can be shown to help rather than felt to. The
-baseline is **MRR 0.829, recall@1 0.76 / @3 0.90 / @5 0.93**
-(`evaluation/baseline.json`). It validates every tagged filename against
+baseline is **MRR 0.839, recall@1 0.79 / @3 0.90 / @5 0.90**
+(`evaluation/baseline.json`; identical on pgvector, 2026-12-16). It validates every tagged filename against
 the database before embedding anything, and `--dry-run` costs nothing:
 
 ```bash

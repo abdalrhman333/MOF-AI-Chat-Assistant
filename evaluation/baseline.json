@@ -1,9 +1,9 @@
 {
   "_what": "A point-in-time retrieval baseline. Re-run 'python -m evaluation.retrieval_eval --json' and compare against this to tell a real improvement from a comfortable feeling. Nothing reads this file automatically; it is a record, and it is only meaningful against the question set and corpus named below.",
-  "_caution": "Recall@k is NOT stable to four decimals across index rebuilds. Scores cluster tightly: on ar-05-actions, ranks 5/6/7 sit at 0.3118/0.3114/0.3111 — a 0.0007 spread. Qdrant's HNSW index is approximate, so rebuilding it reshuffles near-ties across a cut-off. Treat a recall change of one question (about 0.03 here) as noise; MRR and mean_top_score are steadier.",
-  "_recorded": "2026-08-12",
+  "_caution": "Recall@k is NOT stable to four decimals across index rebuilds. Scores cluster tightly: on ar-05-actions, ranks 5/6/7 sit at 0.3118/0.3114/0.3111 — a 0.0007 spread. Re-embedding the corpus shifts scores slightly, which reshuffles near-ties across a cut-off. Treat a recall change of one question (about 0.03 here) as noise; MRR and mean_top_score are steadier.",
+  "_recorded": "2026-08-12; re-measured 2026-12-16 on pgvector with the same mrr, recall and mean_top_score",
   "_commit": "5d6652d",
-  "_corpus": "9 projects, 58 documents, 678 passages (index rebuilt 2026-08-12 after corpus recovery)",
+  "_corpus": "10 projects, 59 documents, 749 passages (9 / 58 / 678 when first recorded; no question targets the project added since)",
   "_question_set": "questions.json",
   "_embedding_model": "text-embedding-3-S",
   "dry_run": false,

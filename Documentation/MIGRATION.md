@@ -1,6 +1,6 @@
 # Moving this solution to another device
 
-**Last verified:** 2026-11-08, by inventorying the running system on the
+**Last verified:** 2026-12-16; first written 2026-11-08, by inventorying the running system on the
 machine it was built on.
 
 This is not a rebuild. The repository already carries the Compose file, the
@@ -22,11 +22,11 @@ Desktop itself.
 |---|---|---|---|
 | The repository | `D:\MOF Enjaz Chatbot` | 4.4 MB (211 files) + 5.9 MB git history | **Yes.** Today it is the only copy |
 | `infra/.env` | inside the repo, gitignored | small | **Yes, by hand.** 75 settings including every secret |
-| The document corpus | `D:\MOF_DataSample` | 9.6 MB, 58 files | **Yes.** Not in git, not regenerable. See §4 |
+| The document corpus | `D:\MOF_DataSample` | 10 MB, 59 files | **Yes.** Not in git, not regenerable. See §4 |
 | Brand fonts | `Application/frontend/assets/fonts/*.ttf` | 3 files | **Yes.** Licensed, gitignored |
 | The built UI | `Application/frontend/out/` | ~1 MB | **No — rebuild it.** `npm --prefix Application/frontend ci && npm --prefix Application/frontend run build`, or just build the `chat-api` image, which does it in its own stage. Gitignored because a committed build is a second source of truth that goes stale silently (§32) |
 | Frontend dependencies | `Application/frontend/node_modules/` | ~400 MB | **No.** `npm ci` restores them exactly from the committed lockfile |
-| Container data | `D:\MOF_Installations\volumes` | 4.4 GB | Optional. See §5 |
+| Container data | `D:\MOF_Installations\volumes` | ~0.5 GB | Optional. See §5 |
 | Langfuse ClickHouse | 2 named volumes in Docker's own disk | 4.1 GB | Optional — trace history only |
 | DBeaver portable | `D:\MOF_Installations\tools` | 202 MB | No. Reinstall if wanted |
 | Docker engine disk | `D:\MOF_Installations\docker-data` | 44 GB | No. Docker rebuilds it |
@@ -152,9 +152,9 @@ rather than falling back.
 
 ## 4. The corpus is not all mock data
 
-`D:\MOF_DataSample` holds 58 documents across 9 project folders. 45 are
-fictional, generated for this build. **The 13 under `TEST-PROJECT` are
-real** (`STATUS_AND_ROADMAP.md` §7): project charters for MOZN, Emdad,
+`D:\MOF_DataSample` holds 59 documents across 10 project folders. 45 are
+fictional, generated for this build. `PRJ-09` holds one real RFP marked
+CONFIDENTIAL. **The 13 under `TEST-PROJECT` are real** (`STATUS_AND_ROADMAP.md` §7): project charters for MOZN, Emdad,
 JEDCO, Tanmiah and TMO, a منصة همة status export, and a formal NCGR-style
 Arabic BRD for a PowerBI redesign.
 
@@ -176,10 +176,10 @@ Git LFS works mechanically and changes nothing about the above.
 
 ---
 
-## 5. The 4.4 GB of container data: carry or rebuild
+## 5. The container data: carry or rebuild
 
-The database is **not** something you need to carry. Migrations `001`–`021`
-recreate and seed it: 9 projects, 4 users, 6 assignments, 58 document links,
+The database is **not** something you need to carry. Migrations `001`–`023`
+recreate and seed it: 10 projects, 4 users, 7 assignments, the document links,
 and the registers (64 risks, 21 issues, 12 change requests, 27
 deliverables). That is a deliberate property of how this was built, and it
 is what makes the move small.
@@ -189,8 +189,8 @@ What migrations do not rebuild is the **extracted text** and the
 
 | | Rebuild it | Carry it |
 |---|---|---|
-| Postgres (`postgres-spm-pgvector`, 76 MB — the vectors included) | Re-runs OCR: **~$1.50** for 58 documents / ~154 pages | Copy, and nothing is re-billed |
-| Langfuse + Grafana (~4.2 GB) | Starts empty | Only if you want the old traces |
+| Postgres (`postgres-spm-pgvector`, 76 MB — the vectors included) | Re-runs OCR: **~$2.10** for 59 documents / ~209 pages | Copy, and nothing is re-billed |
+| Langfuse + Grafana (~0.4 GB here, plus a Docker volume) | Starts empty | Only if you want the old traces |
 
 **Recommended: carry Postgres.** It holds the `document_content` OCR cache,
 which is the only expensive thing here, and the vectors with it. Ignore the
@@ -223,7 +223,7 @@ place under the new machine's `DATA_ROOT`.
 4. **Copy in `infra/.env`**, then correct the three absolute paths:
    `DATA_ROOT`, `DOCUMENT_ROOT`, `DOCUMENT_ROOT_HOST`. On a device without a
    `D:` drive all three are wrong, and `DOCUMENT_ROOT` is the one that fails
-   loudly — the pipeline refuses to run rather than marking 58 documents
+   loudly — the pipeline refuses to run rather than marking every document
    missing.
 5. **Copy in the corpus** and the three `.ttf` files.
 6. **Create the venv.** Never copy `.venv` — it hardcodes absolute paths.
@@ -253,7 +253,7 @@ place under the new machine's `DATA_ROOT`.
    ```
 10. **Verify against §3 of `START_HERE.md`**, not against this file: 14
     containers, 23 migrations applied, 10 projects, 749 rows in
-    `document_chunks`, 1,036 tests, and a real sign-in at http://localhost:8000.
+    `document_chunks`, 1,040 tests, and a real sign-in at http://localhost:8000.
 
 ---
 

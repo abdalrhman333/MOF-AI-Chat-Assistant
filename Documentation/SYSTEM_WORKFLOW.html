@@ -348,19 +348,19 @@
   <header class="masthead">
     <div class="kicker">MOF · منصة إنجاز · Build state as of 7 September 2026</div>
     <h1>How the Enjaz assistant works today</h1>
-    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 58 project documents into 678 searchable passages in nine sealed compartments, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
+    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 59 project documents into 749 searchable passages, each visible only to its own project, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
   </header>
   <div class="underrule"></div>
 
   <div class="strip">
     <div class="cell"><span class="n">13</span><span class="k">containers running</span></div>
     <div class="cell"><span class="n">23</span><span class="k">migrations applied, 0 drifted</span></div>
-    <div class="cell"><span class="n">1,036</span><span class="k">tests passing</span></div>
+    <div class="cell"><span class="n">1,040</span><span class="k">tests passing</span></div>
     <div class="cell"><span class="n">59</span><span class="k">documents, all indexed</span></div>
     <div class="cell"><span class="n">749</span><span class="k">vectors, 10 projects</span></div>
     <div class="cell"><span class="n">0</span><span class="k">failed · 0 pending</span></div>
   </div>
-  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,036 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
+  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,040 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
 
   <!-- ============================================================= -->
   <section>
@@ -704,7 +704,7 @@
         <line class="ln" x1="236" y1="391" x2="330" y2="391" marker-end="url(#a3)"/>
         <rect class="bx-a" x="334" y="368" width="726" height="44" rx="2"/>
         <text class="tm" x="348" y="388">UNCHANGED</text>
-        <text class="s" x="470" y="388">Zero writes. This is what all 58 files report today.</text>
+        <text class="s" x="470" y="388">Zero writes. This is what all 59 files report today.</text>
         <text class="s" x="348" y="405">A re-run over an untouched corpus is genuinely free.</text>
       </svg>
       </div>
@@ -743,7 +743,7 @@
         <text class="t" x="38" y="146">Which files need it?</text>
         <text class="s" x="38" y="166">Only those with no stored</text>
         <text class="s" x="38" y="182">text yet. Today: none —</text>
-        <text class="s" x="38" y="198">all 58 already done.</text>
+        <text class="s" x="38" y="198">all 59 already done.</text>
 
         <line class="ln" x1="220" y1="163" x2="272" y2="163" marker-end="url(#a4)"/>
 
@@ -1228,7 +1228,7 @@
 
     <p class="lead">Until recently nobody could answer a simple question: <em>did that change make search better?</em> There were impressions — Arabic seemed weaker than English, the right passage often came second rather than first — and impressions are a poor basis for spending effort.</p>
 
-    <p>So there is now a set of <strong>29 realistic questions</strong>, in Arabic, English and mixed, spanning all nine projects, each tagged with the document that genuinely contains the answer. Written by reading the extracted text, not by guessing from filenames. Running it costs a fraction of a penny.</p>
+    <p>So there is now a set of <strong>29 realistic questions</strong>, in Arabic, English and mixed, spanning nine projects, each tagged with the document that genuinely contains the answer. Written by reading the extracted text, not by guessing from filenames. Running it costs a fraction of a penny.</p>
 
     <div class="tbl-wrap">
       <table>
@@ -1446,7 +1446,7 @@
     <div class="shead"><span class="snum">16</span><h2>How any of this is known to work</h2></div>
     <div class="srule"></div>
 
-    <p class="lead">764 automated tests, running in about twenty seconds. But the tests are not the interesting part — the method used to check the tests themselves is.</p>
+    <p class="lead">1,040 automated tests, running in about a minute. But the tests are not the interesting part — the method used to check the tests themselves is.</p>
 
     <p><strong>Every safety feature was proved by deliberately breaking it</strong> and confirming that the intended test caught the break. 74 such breakages were run across the pipeline and the access gate, and everything added since has been held to the same standard — the frontend, for instance, was checked against twelve, all caught. The ones that slip through are the valuable ones: each has exposed a real gap that was invisible on inspection, including a test that quietly passed against broken code because it imported the very constant it was supposed to be checking, and a security check that no test was watching at all.</p>
 
@@ -1459,7 +1459,7 @@
           <tr><th>Tests for</th><th class="num">Tests</th><th>What they exercise</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mono">test_answering.py</td><td class="num">59</td><td>The system prompt, grounding, refusals and citation resolution, with the model stubbed</td></tr>
+          <tr><td class="mono">test_answering.py</td><td class="num">61</td><td>The system prompt, grounding, refusals and citation resolution, with the model stubbed</td></tr>
           <tr><td class="mono">test_conversation.py</td><td class="num">49</td><td>History, its two bounds, and follow-up rewriting</td></tr>
           <tr><td class="mono">test_session_gate.py</td><td class="num">42</td><td>Who may open what, refusals, hostile input, pooled connections, concurrency</td></tr>
           <tr><td class="mono">test_ocr.py</td><td class="num">40</td><td>The full extraction path with Azure stubbed — no paid calls — including transient retries</td></tr>
@@ -1467,10 +1467,10 @@
           <tr><td class="mono">test_observability.py</td><td class="num">48</td><td>Tracing — above all that it fails open, and never masks the caller's own exception</td></tr>
           <tr><td class="mono">test_scanner.py</td><td class="num">38</td><td>All five discovery outcomes against the real database schema</td></tr>
           <tr><td class="mono">test_auth.py</td><td class="num">71</td><td>Password hashing, signed cookies, and what a failed sign-in must never reveal</td></tr>
-          <tr><td class="mono">test_continuity.py</td><td class="num">35</td><td>That a conversation survives a restart — and is re-authorised when it does</td></tr>
+          <tr><td class="mono">test_continuity.py</td><td class="num">36</td><td>That a conversation survives a restart — and is re-authorised when it does</td></tr>
           <tr><td class="mono">test_tasks.py</td><td class="num">39</td><td>The background tasks, the schedule, and stage sequencing</td></tr>
           <tr><td class="mono">test_api.py</td><td class="num">34</td><td>The HTTP surface: status codes, and refusals that reveal nothing</td></tr>
-          <tr><td class="mono">test_chunker.py</td><td class="num">26</td><td>Cutting rules, including three real Document Intelligence samples</td></tr>
+          <tr><td class="mono">test_chunker.py</td><td class="num">25</td><td>Cutting rules, including three real Document Intelligence samples</td></tr>
           <tr><td class="mono">test_indexer.py</td><td class="num">19</td><td>Embedding and indexing into the real table, with only the paid API stubbed</td></tr>
           <tr><td class="mono">test_rls.py</td><td class="num">25</td><td>The database's own isolation rules, including future tables</td></tr>
           <tr><td class="mono">test_redis_store.py</td><td class="num">23</td><td>The durable conversation store, and the gate it re-runs on every read</td></tr>
@@ -1478,7 +1478,7 @@
           <tr><td class="mono">test_native_extract.py</td><td class="num">22</td><td>The local fallback reader for Office files</td></tr>
           <tr><td class="mono">test_status.py</td><td class="num">20</td><td>Health judgements, including documents missing their vectors</td></tr>
           <tr><td class="mono">test_classify.py</td><td class="num">15</td><td>Document typing, and its refusal to invent a label or guess unconfidently</td></tr>
-          <tr><td class="mono">test_config.py</td><td class="num">15</td><td>Settings loading, and that the template documents every setting and no others</td></tr>
+          <tr><td class="mono">test_config.py</td><td class="num">13</td><td>Settings loading, and that the template documents every setting and no others</td></tr>
           <tr><td class="mono">test_router_eval.py</td><td class="num">12</td><td>The harness that scores the model's own routing</td></tr>
           <tr><td class="mono">test_locking.py</td><td class="num">12</td><td>The real Redis lock — expiry, ownership, contention</td></tr>
           <tr><td class="mono">test_ratelimit.py</td><td class="num">10</td><td>The cost guard, and that it fails open while every access rule fails closed</td></tr>
@@ -1519,7 +1519,7 @@
           <tr><th>Item</th><th class="num">Units</th><th class="num">Cost</th><th>Note</th></tr>
         </thead>
         <tbody>
-          <tr><td>Reading the corpus</td><td class="num">154 pages</td><td class="num">≈ $1.54</td><td>All 58 documents, once. Re-running bills nothing.</td></tr>
+          <tr><td>Reading the corpus</td><td class="num">209 pages</td><td class="num">≈ $2.09</td><td>All 59 documents, once. Re-running bills nothing.</td></tr>
           <tr><td>The extraction experiment</td><td class="num">87 pages</td><td class="num">≈ $0.87</td><td>Comparing Azure against free local reading — it reversed the plan</td></tr>
           <tr><td>Rebuilding after the test incident</td><td class="num">155 pages</td><td class="num">≈ $1.55</td><td>Recovery, described above. Verified identical to the original</td></tr>
           <tr><td>Embedding, twice over</td><td class="num">590,464 tokens</td><td class="num">&lt; $0.02</td><td>The whole corpus, indexed and re-indexed, for under two cents</td></tr>
@@ -1544,8 +1544,9 @@
           <tr><td class="mono">PRJ-06</td><td class="num">43</td></tr>
           <tr><td class="mono">PRJ-07</td><td class="num">32</td></tr>
           <tr><td class="mono">PRJ-08</td><td class="num">39</td></tr>
+          <tr><td class="mono">PRJ-09</td><td class="num">71</td><td>One real tender document, added after the rest to prove a new project can arrive later.</td></tr>
           <tr><td class="mono">TEST-PROJECT</td><td class="num">358</td><td>13 genuine real-world documents, kept with their original filenames — including a PowerPoint deck and a scanned, image-only PDF. This is where surprises come from.</td></tr>
-          <tr><td><strong>Total</strong></td><td class="num"><strong>678</strong></td><td>Matching the database exactly, on every project</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>749</strong></td><td>Matching the database exactly, on every project</td></tr>
         </tbody>
       </table>
     </div>
@@ -1574,7 +1575,7 @@
   </section>
 
   <footer>
-    <p>Compiled 12 August 2026, extended 7 September 2026 with the assistant itself — the request path, the system prompt, conversation memory and tracing. Every figure on this page was read from live output, not copied from documentation.</p>
+    <p>Compiled 12 August 2026, extended 7 September 2026 with the assistant itself — the request path, the system prompt, conversation memory and tracing, and updated 16 December 2026 when the vectors moved into the main database. Every figure on this page was read from live output, not copied from documentation.</p>
     <span class="mono">docker compose ps · apply_migrations.py --status · pytest tests/ -q · npm run test · pipeline.status · pipeline.scanner --dry-run · evaluation.retrieval_eval · evaluation.router_eval · Tempo and Langfuse trace APIs</span>
   </footer>
 

@@ -13,7 +13,7 @@ checks the prerequisites and the four things git deliberately does not carry
 (`.env`, the document corpus, the licensed font, the OCR cache), brings up
 all 13 containers, applies the migrations and runs the tests. `-CheckOnly`
 changes nothing and starts nothing. `..\Documentation\MIGRATION.md` is the
-full account, including what to do about the 4.4 GB of container data.
+full account, including what to do about the container data.
 
 ⚠️ **Give Docker 8 GB.** Set `memory=8GB` in `%USERPROFILE%\.wslconfig`. On
 4 GB the VM restarts itself every few minutes while containers still report

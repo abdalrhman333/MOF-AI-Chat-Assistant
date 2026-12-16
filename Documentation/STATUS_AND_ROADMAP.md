@@ -1,6 +1,6 @@
 # Status & Roadmap — MOF Enjaz Chatbot
 
-**Last verified:** 2026-09-14
+**Last verified:** 2026-12-16
 
 ---
 
@@ -11,17 +11,17 @@
 - [x] **Retrieval architecture designed** (RAG + live SPM + CAG, three
   sources per query). See `SOLUTION_ARCHITECTURE.md` §3.
 - [x] **Key design decisions made and confirmed**: cloud models over
-  on-prem; per-project separate Qdrant collections over a shared collection
-  + RBAC filter. See `SOLUTION_ARCHITECTURE.md` §4.
+  on-prem; project isolation enforced by the store itself rather than by a
+  filter each query must remember (per-project Qdrant collections at first,
+  Postgres row-level security since 2026-12-16, §34). See `SOLUTION_ARCHITECTURE.md` §4.
 - [x] **Compared against a colleague's separate solution** (different MOF
   use case, same BRD) — validated our stack choices, corrected a factual
   assumption about his OCR (not actually built), reconfirmed our decisions.
   See `SOLUTION_ARCHITECTURE.md` §5.
 - [x] **Infrastructure fully built and verified.** 11 containers at the
   time: Postgres (SPM), Qdrant, Redis, full Langfuse v3 stack, Grafana
-  LGTM, Portainer. **Now 13** — the ingestion worker and its scheduler were
-  added on 2026-08-08 and are the first application containers in the
-  stack. See `INFRASTRUCTURE.md`.
+  LGTM, Portainer. **Now 13** — the ingestion worker, its scheduler and the
+  chat app were added, and Qdrant was removed (§34). See `INFRASTRUCTURE.md`.
 - [x] **"Nothing on C:" constraint satisfied** — Docker Desktop's engine
   disk relocated to D:, all service data bind-mounted to D: (except
   ClickHouse, which needs a named volume — still on D:, see
@@ -35,7 +35,7 @@
   - **Embeddings** (account #2): Azure OpenAI `text-embedding-3-small`
     (deployment name saved truncated as `text-embedding-3-S` — cosmetic,
     harmless). Verified live — **1536-dim vectors**, now a fixed parameter
-    for every per-project Qdrant collection.
+    of the `document_chunks` table.
   - **OCR** (account #2): Azure AI Document Intelligence, resource
     `DI-Enjaz` (East US, Standard tier). Verified live — model choice is
     **`prebuilt-layout`** (not `prebuilt-read`) with
@@ -54,7 +54,10 @@
 
 ---
 
-## 2. Not started yet
+## 2. The build, item by item
+
+*Each entry records its own moment, so counts inside one are as of that
+item. Everything ticked is built; what is open is listed in §5.*
 
 - [x] **SPM mock data manifest delivered and saved** —
   `mock-data/spm_manifest.json`: 8 projects (status mix: 2 on-track, 2
@@ -209,23 +212,13 @@
   tests, 16 mutations. See §14.
 - [x] **Retrieval evaluation set** — `evaluation/`, built 2026-08-09.
   29 tagged questions; MRR and recall@k; a recorded baseline. See §13b.
-- [ ] **Workflow engine / chat backend — remaining.** Still needs:
-  language detection + rejection of unsupported languages (AC01), intent
-  routing (special vs. general/SPM-retrieval, AC02), the three-source
-  retrieval composition (§3 of `SOLUTION_ARCHITECTURE.md`), grounded
-  responses with citations (AC06), safe fallback for out-of-scope queries
-  (AC07), and the 5-second response budget (AC08). The AC09 gate it sits
-  on is done.
-- [ ] **HTTP layer (FastAPI)** — `Application/backend/api/`. Deliberately
-  not built with the gate: keeping a web framework out of the security
-  boundary is what let it be tested without one.
-- [ ] **Auth**: AD SSO + OTP + RBAC. Real AD isn't available in dev — needs
-  a mock per the BRD's own practical note (`SOLUTION_SCOPE.md`, "Practical
-  note for a demo/development build"). True OTP is a hard external
-  dependency — must be flagged as deferred, not faked to look
-  production-ready.
-- [ ] **Frontend**: chat interface, project switcher, knowledge-base
-  view-only page, language switcher + RTL support, document upload UI.
+- [x] **Chat backend** — language, intent, grounded and cited answers,
+  fallback and the five-second budget (AC01–AC08). §15–§19, §21, §29.
+- [x] **HTTP layer (FastAPI)** — `Application/backend/api/`. §20.
+- [ ] **Auth**: AD SSO + OTP. A demo sign-in stands in for it (§21). Real AD
+  and OTP are external dependencies, deferred rather than faked.
+- [x] **Frontend**: chat, project switcher, knowledge-base page, Arabic and
+  English. §20, §24, §32. Document upload is not part of it — see CAG, §5.
 - [x] **OCR approach — resolved 2026-08-08 and built.** Azure Document
   Intelligence `prebuilt-layout`, markdown output, for every format, with a
   native fallback only for Office files Azure rejects. Measured across 11
@@ -243,12 +236,13 @@
   Docker is opened by hand — and since the chat app is now a container too,
   that includes the app itself. Settings → General → "Start Docker Desktop when
   you sign in". See `INFRASTRUCTURE.md` §4.4.
-- **Decide whether Grafana should receive content.** Today both trace tools
-  get every step's input and output, so anyone with either login can read
-  every project's material (§24b). The proposed change strips content from
-  the Grafana export only, keeping timings there and content in Langfuse.
+- **Ask the ministry whether the `vector` extension is allowed on its
+  production PostgreSQL** (§34c). Keep the old `postgres-spm` folder and the
+  pre-move export until it answers.
+- ✅ **Settled: Grafana receives full content**, like Langfuse (§24b). The
+  owner's decision; do not re-raise it.
 - **Optional clean-up, once satisfied Docker is stable:** the empty 1.5 GB
-  disk Docker created at `%LOCALAPPDATA%\Docker\wsl\`, and the two
+  disk Docker created at `%LOCALAPPDATA%\Docker\wsl\`, and the three
   `run-stale-…` folders in `%LOCALAPPDATA%\Docker\`.
   ✅ The 43 GB backup at `D:\MOF_Installations\docker-data-backup-2026-09-13\`
   **is already gone** — checked 2026-11-08, the folder does not exist. That
@@ -327,14 +321,14 @@
 
 ## 5. Where the build has reached, and what is next
 
-📄 **The brief is `NEXT_BUILD_CHAT_BACKEND.md`.** Its five-step order is
-being followed; steps 1 and 2 are done.
+📄 **The brief is `NEXT_BUILD_CHAT_BACKEND.md`.** Its five steps are
+all done; it is kept as a record.
 
 | # | Component | State |
 |---|---|---|
 | — | **Infrastructure** — 13 containers, the chat app included, all data on D: | ✅ |
-| — | **SPM schema** — 21 migrations, RLS, 23 regression tests | ✅ |
-| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 58 docs, 678 vectors |
+| — | **SPM schema** — 23 migrations, RLS, 25 regression tests | ✅ |
+| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 59 docs, 749 vectors in Postgres (§34) |
 | — | **Operations** — worker, daily schedule, stage locks, health check | ✅ runs unattended |
 | **1** | **Retrieval evaluation** — 29 tagged questions, MRR + recall | ✅ 2026-08-09, §13b |
 | **2** | **Session gate + scoped access** (AC09) — `Application/` | ✅ 2026-08-12, §14 |
@@ -364,28 +358,31 @@ cd infra && docker compose up -d    # then open http://localhost:8000 (container
 |---|---|
 | AC01 language · AC02 intent · AC03 continuity · AC04 welcome | ✅ §17, §18 |
 | AC05 reply-in-kind · AC06 grounded + cited · AC07 fallback | ✅ §15, §16, §17 |
-| AC08 response time | ⚠️ **measured 4.1–6.3 s for register questions since 2026-11-03** (was p50 2333 / p95 2994 ms) — §19, §22, **§25b** |
+| AC08 response time | ✅ 30/30 within 5 s on 2026-12-16 (p50 2446 / p95 3829 ms). Register questions once measured 4.1–6.3 s and it never reproduced — §25b, §29b, §34d |
 | AC09 no cross-project access | ✅ four layers, §14, §20a–b |
 | AC10 knowledge-base page · AC11 document links | ✅ §20, §11 |
 | AC08 *(dup)* SSO/OTP sign-in | ⬜ **deferred — external dependency** |
 
 **What is genuinely left**, in the order it matters:
 
-1. **Auth is the only unbuilt acceptance criterion.** `dev_fixed` is an
-   honest simulation, not authentication. Real AD SSO + OTP replaces
+1. **Auth is the only unbuilt acceptance criterion.** The demo sign-in is
+   an honest simulation, not AD. Real AD SSO + OTP replaces
    `api/identity.py` and nothing else — that seam exists for it.
 2. **CAG — mid-chat upload** (§3.3 source 3, step 3d). Still an open design
    question: OCR into session context, never persisted.
-3. **The conversation store is in-memory and per-process**, so the API runs
-   single-process. Redis is already in the stack for it.
-4. **`doc_type` classification was deferred and never built** — new files
-   get `'Unclassified'`. Zero rows affected today, but the KB page now
-   surfaces it.
-5. **A real SPM integration must carry its own last-updated field** (§16b);
+3. **The ministry's answer on the `vector` extension** (§3, §34c).
+4. **A real SPM integration must carry its own last-updated field** (§16b);
    until it does, dated comparison between sources is weaker than §3.3
    assumes.
-6. **The native-extraction fallback does not distinguish a transient error
-   from a rejection** (§14e) and silently downgrades quality when it fires.
+
+Known weak spots in the answers, measured 2026-12-16 and the same before the
+move to pgvector: *"what recommendations came out of PRJ-08?"* does not find
+its Lessons Learned document, and a question naming "the Emdad project"
+inside `TEST-PROJECT` is refused as if it meant another project.
+
+Closed since this list was first written: conversations live in Redis, new
+files are classified by a pipeline stage, a transient OCR error is retried
+before the fallback is used, and tracing is wired to Grafana and Langfuse.
 
 What it walks into, flagged in advance:
 
@@ -406,8 +403,6 @@ What it walks into, flagged in advance:
   `SOLUTION_ARCHITECTURE.md`): when a weekly report and SPM's status field
   disagree, present **both**, attribute each with its date, and let the
   project manager decide. Never silently pick a winner.
-- **Nothing emits traces yet.** Langfuse and Grafana are both running and
-  both unwired.
 
 ## 6. Gotchas hit during this phase
 
@@ -535,15 +530,13 @@ What it walks into, flagged in advance:
 .venv/Scripts/python -m pytest tests/ -q      # Windows
 ```
 
-**745 Python tests, ~30s**, across 25 files — the largest being
-`test_answering.py` 53, `test_conversation.py` 46, `test_session_gate.py`
-42, `test_ocr.py` 40, `test_retrieval_eval.py` 39, `test_observability.py`
-39, `test_scanner.py` 38, `test_auth.py` 38, `test_continuity.py` 33.
-*(Counted from `--collect-only`, not estimated — this number has needed
-correcting three times when it was inferred instead.)*
+**1,040 Python tests, about a minute**, across 37 files. The per-file counts
+are in `INVENTORY.md` §1. *(Counted from `--collect-only`, not estimated —
+this number has needed correcting several times when it was inferred
+instead.)*
 
 That one command covers the **frontend** too: `test_frontend.py` shells out
-to `npm run test` for the **144 Vitest tests** in
+to `npm run test` for the **157 Vitest tests** in
 `Application/frontend/tests/`. They stay JavaScript because the thing under
 test is — testing React components through a Python approximation would be
 testing the approximation — and they **skip rather than fail** where npm or
@@ -554,10 +547,10 @@ module resolution, not taste: a React test imports `react`, node finds it
 by walking up from the test file, and a test two directories above
 `node_modules` cannot find it.
 
-`test_rls.py` and `test_session_gate.py` are the only files that connect as
-**`spm_app`**. Every other file uses `spm_admin`, which bypasses row-level
+`test_rls.py`, `test_session_gate.py` and `test_vector_search.py` are the
+only files that act as **`spm_app`**. Every other file uses `spm_admin`, which bypasses row-level
 security — exactly why RLS went untested for so long (§13a). `test_retrieval_eval.py` stubs
-the embedding API and Qdrant, so the evaluation harness is fully covered
+the embedding API and the vector search, so the evaluation harness is fully covered
 without a paid call.
 
 `test_locking.py` and `test_tasks.py` need **Redis** as well as Postgres —
@@ -574,11 +567,11 @@ untouched). If the container is down they skip with a clear message rather
 than failing obscurely, and each skip costs its connection timeout, so the
 suite slows noticeably.
 
-`test_ocr.py` stubs Azure; `test_indexer.py` stubs both the embedding API
-and Qdrant. So the full write path of both paid stages — including their
+`test_ocr.py` stubs Azure; `test_indexer.py` stubs the embedding API and
+writes to the real vector table. So the full write path of both paid stages — including their
 failure paths, the native fallback, and the delete-before-upsert
 ordering — is tested against the real schema **without a single paid call
-and without touching the live vector store**.
+and without leaving anything behind**.
 
 **The degradation was observed for real**, not designed and assumed:
 Docker Desktop restarted mid-session on 2026-08-08 and the suite reported
