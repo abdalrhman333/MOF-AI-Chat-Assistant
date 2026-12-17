@@ -1,10 +1,10 @@
 # Moving this solution to another device
 
-**Last verified:** 2026-12-16; first written 2026-11-08, by inventorying the running system on the
+**Last verified:** 2026-12-17; first written 2026-11-08, by inventorying the running system on the
 machine it was built on.
 
 This is not a rebuild. The repository already carries the Compose file, the
-`Dockerfile`, all 23 migrations and every seed, so most of the system
+`Dockerfile`, all 24 migrations and every seed, so most of the system
 reconstructs itself from a clone. Four things it deliberately does not carry
 — and one of those is a decision rather than a copy.
 
@@ -22,7 +22,7 @@ Desktop itself.
 |---|---|---|---|
 | The repository | `D:\MOF Enjaz Chatbot` | 4.4 MB (211 files) + 5.9 MB git history | **Yes.** Today it is the only copy |
 | `infra/.env` | inside the repo, gitignored | small | **Yes, by hand.** 75 settings including every secret |
-| The document corpus | `D:\MOF_DataSample` | 10 MB, 59 files | **Yes.** Not in git, not regenerable. See §4 |
+| The document corpus | `D:\MOF_DataSample` | 15 MB, 64 files | **Yes.** Not in git, not regenerable. See §4 |
 | Brand fonts | `Application/frontend/assets/fonts/*.ttf` | 3 files | **Yes.** Licensed, gitignored |
 | The built UI | `Application/frontend/out/` | ~1 MB | **No — rebuild it.** `npm --prefix Application/frontend ci && npm --prefix Application/frontend run build`, or just build the `chat-api` image, which does it in its own stage. Gitignored because a committed build is a second source of truth that goes stale silently (§32) |
 | Frontend dependencies | `Application/frontend/node_modules/` | ~400 MB | **No.** `npm ci` restores them exactly from the committed lockfile |
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
 `scripts/bootstrap.ps1` checks the prerequisites and the four uncarried
-assets, brings up all 13 containers, applies the 23 migrations and runs the
+assets, brings up all 13 containers, applies the 24 migrations and runs the
 test suite. It **does not run the ingestion pipeline**, because Stage 1 is
 billed per page; it prints that command for you to run deliberately (§5).
 
@@ -152,9 +152,13 @@ rather than falling back.
 
 ## 4. The corpus is not all mock data
 
-`D:\MOF_DataSample` holds 59 documents across 10 project folders. 45 are
+`D:\MOF_DataSample` holds 64 documents across 11 project folders. 45 are
 fictional, generated for this build. `PRJ-09` holds one real RFP marked
-CONFIDENTIAL. **The 13 under `TEST-PROJECT` are real** (`STATUS_AND_ROADMAP.md` §7): project charters for MOZN, Emdad,
+CONFIDENTIAL. `PRJ-10` holds five real ministry documents; its real details
+(dates, budget, names) are in `infra/postgres-spm/private/PRJ-10.sql`, which
+git ignores — **carry that file by hand** and load it after the migrations:
+`docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data < infra/postgres-spm/private/PRJ-10.sql`.
+**The 13 under `TEST-PROJECT` are real** (`STATUS_AND_ROADMAP.md` §7): project charters for MOZN, Emdad,
 JEDCO, Tanmiah and TMO, a منصة همة status export, and a formal NCGR-style
 Arabic BRD for a PowerBI redesign.
 
@@ -178,8 +182,8 @@ Git LFS works mechanically and changes nothing about the above.
 
 ## 5. The container data: carry or rebuild
 
-The database is **not** something you need to carry. Migrations `001`–`023`
-recreate and seed it: 10 projects, 4 users, 7 assignments, the document links,
+The database is **not** something you need to carry. Migrations `001`–`024`
+recreate and seed it: 11 projects, 4 users, 8 assignments, the document links,
 and the registers (64 risks, 21 issues, 12 change requests, 27
 deliverables). That is a deliberate property of how this was built, and it
 is what makes the move small.
@@ -189,7 +193,7 @@ What migrations do not rebuild is the **extracted text** and the
 
 | | Rebuild it | Carry it |
 |---|---|---|
-| Postgres (`postgres-spm-pgvector`, 76 MB — the vectors included) | Re-runs OCR: **~$2.10** for 59 documents / ~209 pages | Copy, and nothing is re-billed |
+| Postgres (`postgres-spm-pgvector`, 76 MB — the vectors included) | Re-runs OCR: **~$2.55** for 64 documents / ~254 pages | Copy, and nothing is re-billed |
 | Langfuse + Grafana (~0.4 GB here, plus a Docker volume) | Starts empty | Only if you want the old traces |
 
 **Recommended: carry Postgres.** It holds the `document_content` OCR cache,
@@ -252,7 +256,7 @@ place under the new machine's `DATA_ROOT`.
    docker compose exec pipeline-worker python -m pipeline.tasks ingest --wait
    ```
 10. **Verify against §3 of `START_HERE.md`**, not against this file: 14
-    containers, 23 migrations applied, 10 projects, 749 rows in
+    containers, 24 migrations applied, 11 projects, 812 rows in
     `document_chunks`, 1,040 tests, and a real sign-in at http://localhost:8000.
 
 ---

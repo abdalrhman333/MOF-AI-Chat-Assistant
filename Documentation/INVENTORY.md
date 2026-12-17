@@ -1,6 +1,6 @@
 # Inventory — Folders, Tools, Models, Libraries
 
-**Last verified:** 2026-12-16
+**Last verified:** 2026-12-17
 
 A tracking reference for everything installed, downloaded, or created on
 this machine for this project — what it is, why it exists, and how to
@@ -18,7 +18,7 @@ open it" reference.
 |---|---|---|
 | `Documentation\` | This file + `SOLUTION_ARCHITECTURE.md`, `INFRASTRUCTURE.md`, `STATUS_AND_ROADMAP.md`, `NEXT_BUILD_PIPELINE.md`, `NEXT_BUILD_CHAT_BACKEND.md`, `START_HERE.md`, `SYSTEM_WORKFLOW.html`, `Enjaz_Solution_Guide.docx` (plain-language guide for non-technical readers — how the solution was built, Stages 1–16), `AI_SOLUTION_PLAYBOOK.md` (**a generic template for colleagues starting their own AI use case** — tools, structure, build order, starting settings, rules, release checklist), `UC3_Enterprise_Assistant_ERD.pdf` + `diagrams\uc3_erd.py` (**the ERD as a printable two-page A3 document and the script that generates it**), `SPM_DATA_MODEL_ERD.md` (**the end-to-end ERD against the official SPM schema v0.3, sheet UC3** — 11 entities, 119 fields with types, mapped onto our tables; what exists, what to add, open questions), `MIGRATION.md` (**moving the whole solution to another device** — what travels, what rebuilds itself, what the corpus's 13 real documents mean for pushing it anywhere) | Small text, versioned with the code it describes |
 | `My_Prompts\` | `SOLUTION_SCOPE.md` (BRD-derived scope, assistant-authored) + `PRE_PIPELINE_ENHANCEMENTS.md` (user-authored) | Requirements/planning source material |
-| `infra\` | `docker-compose.yml`, `.env` / `.env.example`, `postgres-spm\init\` (one-time) + `migrations\` (23 SQL files, ongoing), `apply_migrations.py`, `README.md` | All infrastructure-as-code |
+| `infra\` | `docker-compose.yml`, `.env` / `.env.example`, `postgres-spm\init\` (one-time) + `migrations\` (24 SQL files, ongoing), plus `private\` (real project details, gitignored), `apply_migrations.py`, `README.md` | All infrastructure-as-code |
 | `scripts\` | `bootstrap.ps1` — brings the system up on a machine holding only a clone: checks the prerequisites and the four things git deliberately does not carry (`infra/.env`, the corpus, the licensed font, the OCR cache), starts all 14 containers, applies the migrations, runs the tests. **Deliberately stops short of the ingestion pipeline**, because Stage 1 is billed per page; it prints that command instead. `-CheckOnly` changes nothing | Setup is the one thing a new machine cannot read out of the running system, because there isn't one yet. Pure ASCII on purpose — PowerShell 5.1 reads a BOM-less `.ps1` as ANSI, and one em dash breaks the parse |
 | `mock-data\` | `spm_manifest.json` — the 8-project / 4-user / 45-document source data | Small structured data, worth versioning |
 | `pipeline\` | `config.py` (all settings), `chunker.py`, `db.py` (the `spm_admin` connection), `scanner.py` (Stage 0 — discovery), `ocr.py` (Stage 1 — extraction, with transient-error retries), `classify.py` + `doc_type_labels.json` (Stage 1b — document type, labels held as **data**), `native_extract.py` (Office fallback), `indexer.py` (Stages 2+3 — chunk, embed, index), `llm_client.py` (**the Azure client constructor — it lives HERE, not in `Application\`, because the pipeline image contains only `pipeline\`; importing it across the boundary broke the classify stage in the container, §31c**), `locking.py` (cross-process stage locks), `tasks.py` (Celery tasks + schedule; retries a stage that cannot connect), `run_record.py` (the outcome of the last full run, kept in Redis), `status.py` (operational health check, judged on the last successful run) | Builds the knowledge base. Complete, and runs as a containerised worker. The chat application lives in `Application\` |
@@ -57,7 +57,7 @@ downloaded/created for this project stays under D:, nothing touches C:."
 
 | Container | Image | Purpose | Access |
 |---|---|---|---|
-| `mof-postgres-spm` | pgvector/pgvector:0.8.7-pg16-trixie | SPM data (projects, users, assignments, document links) **and the 749 document vectors** | `localhost:5432` · `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data` · or DBeaver |
+| `mof-postgres-spm` | pgvector/pgvector:0.8.7-pg16-trixie | SPM data (projects, users, assignments, document links) **and the 812 document vectors** | `localhost:5432` · `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data` · or DBeaver |
 | `mof-redis` | redis:7-alpine | Celery broker + result backend for the ingestion worker, and the store behind the cross-process stage locks | `localhost:6379` |
 | `mof-langfuse-web` | langfuse/langfuse:3 | LLM tracing UI | http://localhost:3001 |
 | `mof-langfuse-worker` | langfuse/langfuse-worker:3 | Langfuse background processing | internal |
@@ -160,7 +160,7 @@ http://localhost:8000. What remains deferred is deferred on purpose:
 
 ```bash
 docker ps --format "{{.Names}}: {{.Status}}"                     # 13 containers
-python infra/postgres-spm/apply_migrations.py --status           # 23 applied, 0 pending
+python infra/postgres-spm/apply_migrations.py --status           # 24 applied, 0 pending
 .venv/Scripts/python -m pytest tests/ -q                         # 1040 passed
 find /d/MOF_DataSample -maxdepth 1 -type d                       # 9 project folders
 
@@ -170,7 +170,7 @@ PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.scanner --dry-run
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.ocr --dry-run
 #   -> candidates : 0        (nothing left to OCR, nothing to re-bill)
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.indexer --dry-run
-#   -> candidates : 0        (749 vectors already indexed)
+#   -> candidates : 0        (812 vectors already indexed)
 ```
 
 The application itself, and whether tracing reached both backends:
@@ -207,5 +207,5 @@ The document vectors are rows in `document_chunks`:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
-#   -> 10 projects, 749 rows in total
+#   -> 11 projects, 812 rows in total
 ```

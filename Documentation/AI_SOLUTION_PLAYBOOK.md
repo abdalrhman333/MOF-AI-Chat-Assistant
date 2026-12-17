@@ -165,9 +165,9 @@ Reasonable defaults. Tune them against your evaluation set, not by feel.
 | Minimum chunk | 120 tokens |
 | Split at | heading level 2 |
 | Embedding dimensions | 1536 |
-| Passages retrieved (`top_k`) | 8 |
-| Passages sent to model | ≤ 6000 tokens |
-| Relevance floor | 0.25 |
+| Passages retrieved (`top_k`) | 30 |
+| Passages sent to model | ≤ 13000 tokens |
+| Relevance floor | 0.10 — it removes noise; the prompt does the refusing |
 | Temperature | 0.0 |
 | Max completion | 2000 tokens |
 | Response time budget | 5 seconds |

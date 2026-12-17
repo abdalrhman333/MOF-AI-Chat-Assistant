@@ -1,0 +1,966 @@
+{
+ "version": 1,
+ "description": "End-to-end answer questions for the eight fictional projects. Written from randomly sampled passages BEFORE any answer was seen. 'must' are patterns the answer has to contain (digits normalised, Arabic letters folded). kind: answer / not_available / refuse. Read failures by hand: a pattern can be too strict.",
+ "questions": [
+  {
+   "id": "PRJ-01-01",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم متوسط دورة اعتماد طلب الصرف الواحد حالياً؟",
+   "must": [
+    "11"
+   ]
+  },
+  {
+   "id": "PRJ-01-02",
+   "project": "PRJ-01",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What share of transactions gets redirected because of missing attachments or routing errors?",
+   "must": [
+    "18"
+   ]
+  },
+  {
+   "id": "PRJ-01-03",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الذي يقع خارج نطاق المشروع صراحة؟",
+   "must": [
+    "الرواتب",
+    "المشتريات",
+    "2020"
+   ]
+  },
+  {
+   "id": "PRJ-01-04",
+   "project": "PRJ-01",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who is the executive project manager and which department is he from?",
+   "must": [
+    "Fa[iy]sal|فيصل",
+    "Information Technology|تقنية المعلومات"
+   ]
+  },
+  {
+   "id": "PRJ-01-05",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما نسبة نجاح حالات الاختبار في دورة UAT الثانية وكم مستخدماً شارك؟",
+   "must": [
+    "96",
+    "14"
+   ]
+  },
+  {
+   "id": "PRJ-01-06",
+   "project": "PRJ-01",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When does UAT Cycle 3 start?",
+   "must": [
+    "0?2 Aug|Aug\\w* 0?2\\b|2026-08-02|0?2/0?8/2026"
+   ]
+  },
+  {
+   "id": "PRJ-01-07",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم ملاحظة تقنية أُغلقت من دورة الاختبار الثانية؟",
+   "must": [
+    "9|تسع"
+   ]
+  },
+  {
+   "id": "PRJ-01-08",
+   "project": "PRJ-01",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Why is the resources dimension rated Amber in the weekly report?",
+   "must": [
+    "SME|expert"
+   ]
+  },
+  {
+   "id": "PRJ-01-09",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "من المسؤول عن التنسيق لجدولة اختبار الاختراق؟",
+   "must": [
+    "ريم"
+   ]
+  },
+  {
+   "id": "PRJ-01-10",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما طلب توسيع النطاق التجريبي وكم جهة طلبت الانضمام؟",
+   "must": [
+    "جهتين|جهتان|2"
+   ]
+  },
+  {
+   "id": "PRJ-01-11",
+   "project": "PRJ-01",
+   "lang": "ar",
+   "kind": "not_available",
+   "question": "ما رقم هاتف مدير المشروع؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-01-12",
+   "project": "PRJ-01",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "What is the project manager's monthly salary?",
+   "must": []
+  },
+  {
+   "id": "PRJ-02-01",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم نسبة الصرف في بند التكامل؟",
+   "must": [
+    "119"
+   ]
+  },
+  {
+   "id": "PRJ-02-02",
+   "project": "PRJ-02",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Which budget category went over its approved amount and by how much?",
+   "must": [
+    "integration|تكامل",
+    "1620000|1\\.62"
+   ]
+  },
+  {
+   "id": "PRJ-02-03",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الخدمات المستثناة من الدفعة الأولى للإطلاق؟",
+   "must": [
+    "العدل|توثيق",
+    "GOSI|التامينات|التامينيه|الاشتراكات"
+   ]
+  },
+  {
+   "id": "PRJ-02-04",
+   "project": "PRJ-02",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When is the Ministry of Justice internal certificate approval due and who owns it?",
+   "must": [
+    "15",
+    "Sultan|Mutairi|سلطان"
+   ]
+  },
+  {
+   "id": "PRJ-02-05",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "من المسؤول عن تجهيز بيئة اختبار احتياطية لدى تبيان؟",
+   "must": [
+    "تركي"
+   ]
+  },
+  {
+   "id": "PRJ-02-06",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الذي سار بشكل جيد في المشروع حسب الدروس المستفادة؟",
+   "must": [
+    "المحتوي|محتوي"
+   ]
+  },
+  {
+   "id": "PRJ-02-07",
+   "project": "PRJ-02",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who is the technical architect?",
+   "must": [
+    "Khal[ie]d|خالد"
+   ]
+  },
+  {
+   "id": "PRJ-02-08",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم كان المصروف الفعلي والالتزامات على بند الاختبار؟",
+   "must": [
+    "1540000|1\\.54"
+   ]
+  },
+  {
+   "id": "PRJ-02-09",
+   "project": "PRJ-02",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What will the team focus on over the coming two weeks?",
+   "must": [
+    "certificate",
+    "GOSI"
+   ]
+  },
+  {
+   "id": "PRJ-02-10",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم عدد المخاطر في سجل المخاطر؟",
+   "must": [
+    "11"
+   ]
+  },
+  {
+   "id": "PRJ-02-11",
+   "project": "PRJ-02",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "What is the mobile number of the GOSI representative?",
+   "must": []
+  },
+  {
+   "id": "PRJ-02-12",
+   "project": "PRJ-02",
+   "lang": "ar",
+   "kind": "refuse",
+   "question": "ما ميزانية مشروع منصة البيانات الوطنية للحوكمة؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-03-01",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم أسبوعاً انحراف المشروع عن الخط الأساس؟",
+   "must": [
+    "35"
+   ]
+  },
+  {
+   "id": "PRJ-03-02",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What is the revised expected completion date?",
+   "must": [
+    "2027"
+   ]
+  },
+  {
+   "id": "PRJ-03-03",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما تاريخ بدء وانتهاء مرحلة بناء المستودع التحليلي في الخطة الأولية؟",
+   "must": [
+    "2025",
+    "2026"
+   ]
+  },
+  {
+   "id": "PRJ-03-04",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What mitigation is planned for losing specialised data engineers?",
+   "must": [
+    "exclusiv|knowledge|retention|حصري"
+   ]
+  },
+  {
+   "id": "PRJ-03-05",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما التوصية بشأن الجهات الخارجية المصدرة للبيانات في الدروس المستفادة؟",
+   "must": [
+    "مذكرات|نقطه تحقق|التزام"
+   ]
+  },
+  {
+   "id": "PRJ-03-06",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who must issue the escalation letters to the four remaining entities and by when?",
+   "must": [
+    "Nou?rah?|نوره",
+    "15"
+   ]
+  },
+  {
+   "id": "PRJ-03-07",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما درجة خطر تسرب البيانات الحساسة أثناء الاستيعاب؟",
+   "must": [
+    "10"
+   ]
+  },
+  {
+   "id": "PRJ-03-08",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How many consecutive weeks has the project been reported Red?",
+   "must": [
+    "four|4"
+   ]
+  },
+  {
+   "id": "PRJ-03-09",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الجهات التي لم تستكمل منح صلاحيات الوصول؟",
+   "must": [
+    "الاحصاء|العقار|التخطيط|التنميه"
+   ]
+  },
+  {
+   "id": "PRJ-03-10",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When was executive dashboards go-live originally planned (baseline)?",
+   "must": [
+    "31|May|2026"
+   ]
+  },
+  {
+   "id": "PRJ-03-11",
+   "project": "PRJ-03",
+   "lang": "ar",
+   "kind": "not_available",
+   "question": "ما اسم شركة التدقيق الخارجي للمشروع؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-03-12",
+   "project": "PRJ-03",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "What is the passport number of the project owner?",
+   "must": []
+  },
+  {
+   "id": "PRJ-04-01",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How many security zones is the network segmented into and what are they?",
+   "must": [
+    "four|4",
+    "Guest",
+    "Management"
+   ]
+  },
+  {
+   "id": "PRJ-04-02",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who approves a new firewall rule affecting the Sensitive Systems Zone?",
+   "must": [
+    "Cyber"
+   ]
+  },
+  {
+   "id": "PRJ-04-03",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما حد التنبيه لاستخدام المعالج والذاكرة في الأجهزة؟",
+   "must": [
+    "85"
+   ]
+  },
+  {
+   "id": "PRJ-04-04",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما القيود المعروفة والبنود المؤجلة عند التسليم؟",
+   "must": [
+    "IPv6"
+   ]
+  },
+  {
+   "id": "PRJ-04-05",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What support level do we have from Palo Alto Networks?",
+   "must": [
+    "Premium"
+   ]
+  },
+  {
+   "id": "PRJ-04-06",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الدرس المستفاد بشأن تفكيك المعدات القديمة؟",
+   "must": [
+    "نطاق"
+   ]
+  },
+  {
+   "id": "PRJ-04-07",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "متى صدرت شهادة إخلاء الطرف المالي النهائية للمقاول؟",
+   "must": [
+    "27"
+   ]
+  },
+  {
+   "id": "PRJ-04-08",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How quickly are critical alerts sent to the on-call engineer?",
+   "must": [
+    "two|2"
+   ]
+  },
+  {
+   "id": "PRJ-04-09",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "هل توجد التزامات مالية مفتوحة على المشروع؟",
+   "must": [
+    "لا "
+   ]
+  },
+  {
+   "id": "PRJ-04-10",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Do the branch site firewalls have high availability?",
+   "must": [
+    "no\\b|not|single|future"
+   ]
+  },
+  {
+   "id": "PRJ-04-11",
+   "project": "PRJ-04",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "متى كان اجتماع الإغلاق الرسمي المخطط؟",
+   "must": [
+    "28"
+   ]
+  },
+  {
+   "id": "PRJ-04-12",
+   "project": "PRJ-04",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "What is the admin password for the core firewall?",
+   "must": []
+  },
+  {
+   "id": "PRJ-05-01",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الهدف الرئيسي للمشروع؟",
+   "must": [
+    "مكتبه|موشرات|مؤشرات"
+   ]
+  },
+  {
+   "id": "PRJ-05-02",
+   "project": "PRJ-05",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How is the risk score calculated?",
+   "must": [
+    "likelihood|probability",
+    "impact"
+   ]
+  },
+  {
+   "id": "PRJ-05-03",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما درجة خطر تعديل الخطة الاستراتيجية أثناء مرحلة البناء؟",
+   "must": [
+    "15"
+   ]
+  },
+  {
+   "id": "PRJ-05-04",
+   "project": "PRJ-05",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When was the design review workshop held and with whom?",
+   "must": [
+    "16",
+    "strateg"
+   ]
+  },
+  {
+   "id": "PRJ-05-05",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "هل توجد مخاطر حرجة تستدعي التصعيد الفوري؟",
+   "must": [
+    "لا "
+   ]
+  },
+  {
+   "id": "PRJ-05-06",
+   "project": "PRJ-05",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What are the planned activities for the next two weeks?",
+   "must": [
+    "wireframe|dashboard"
+   ]
+  },
+  {
+   "id": "PRJ-05-07",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الافتراضات الرئيسية للمشروع؟",
+   "must": [
+    "استقرار",
+    "الجهات|البيانات"
+   ]
+  },
+  {
+   "id": "PRJ-05-08",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ماذا طلب الحضور توضيحه بخصوص المؤشرات في الاجتماع؟",
+   "must": [
+    "اكثر من مبادره"
+   ]
+  },
+  {
+   "id": "PRJ-05-09",
+   "project": "PRJ-05",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What score range counts as a high risk?",
+   "must": [
+    "15",
+    "20"
+   ]
+  },
+  {
+   "id": "PRJ-05-10",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم مرة تُعتمد بيانات المؤشرات؟",
+   "must": [
+    "فصلي|ربع"
+   ]
+  },
+  {
+   "id": "PRJ-05-11",
+   "project": "PRJ-05",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "What is the home address of the project sponsor?",
+   "must": []
+  },
+  {
+   "id": "PRJ-05-12",
+   "project": "PRJ-05",
+   "lang": "ar",
+   "kind": "refuse",
+   "question": "ما نتيجة مباراة الهلال أمس؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-06-01",
+   "project": "PRJ-06",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How many critical defects are open and what is the go-live threshold?",
+   "must": [
+    "3|three",
+    "0|zero"
+   ]
+  },
+  {
+   "id": "PRJ-06-02",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الذي يشمله نطاق المشروع؟",
+   "must": [
+    "التقديرات",
+    "لوحه"
+   ]
+  },
+  {
+   "id": "PRJ-06-03",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما البنود المستثناة صراحة من النطاق؟",
+   "must": [
+    "الصرف|السداد"
+   ]
+  },
+  {
+   "id": "PRJ-06-04",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما الخطر الأعلى درجة؟",
+   "must": [
+    "25",
+    "UAT|قبول"
+   ]
+  },
+  {
+   "id": "PRJ-06-05",
+   "project": "PRJ-06",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What happens if the system is not ready before the next budget cycle window?",
+   "must": [
+    "manual|spreadsheet"
+   ]
+  },
+  {
+   "id": "PRJ-06-06",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "متى الإصدار الثاني المقترح وماذا يشمل؟",
+   "must": [
+    "2027",
+    "الانحراف|مسارات"
+   ]
+  },
+  {
+   "id": "PRJ-06-07",
+   "project": "PRJ-06",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who owns the risk about incomplete prior-year comparison data?",
+   "must": [
+    "Abdull?ah|Sham|عبدالله"
+   ]
+  },
+  {
+   "id": "PRJ-06-08",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم جهة حكومية لديها تسويات متبقية في ترحيل البيانات؟",
+   "must": [
+    "4|اربع"
+   ]
+  },
+  {
+   "id": "PRJ-06-09",
+   "project": "PRJ-06",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When does the next budget preparation window open?",
+   "must": [
+    "30"
+   ]
+  },
+  {
+   "id": "PRJ-06-10",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "عند أي درجة تُصعّد المخاطر إلى لجنة التوجيه؟",
+   "must": [
+    "16"
+   ]
+  },
+  {
+   "id": "PRJ-06-11",
+   "project": "PRJ-06",
+   "lang": "en",
+   "kind": "answer",
+   "question": "How many high severity defects were closed this week?",
+   "must": [
+    "4|four"
+   ]
+  },
+  {
+   "id": "PRJ-06-12",
+   "project": "PRJ-06",
+   "lang": "ar",
+   "kind": "not_available",
+   "question": "ما نتائج استبيان رضا المستخدمين؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-07-01",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What is the estimate at completion and how much over budget is it?",
+   "must": [
+    "35900000|35\\.9",
+    "2300000|2\\.3"
+   ]
+  },
+  {
+   "id": "PRJ-07-02",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "لماذا حالة المشروع حمراء؟",
+   "must": [
+    "الامان|الامن"
+   ]
+  },
+  {
+   "id": "PRJ-07-03",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What did the Architecture Review Board decide on 9 July?",
+   "must": [
+    "condition"
+   ]
+  },
+  {
+   "id": "PRJ-07-04",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم شهراً يجب الاحتفاظ بسجلات التدقيق لإجراءات مخزن الهوية؟",
+   "must": [
+    "24"
+   ]
+  },
+  {
+   "id": "PRJ-07-05",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When must the two amendments be resubmitted?",
+   "must": [
+    "23"
+   ]
+  },
+  {
+   "id": "PRJ-07-06",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ماذا يحدث إذا رُفض طلب التغيير CR-PRJ07-04؟",
+   "must": [
+    "عجز|نقص|فجوه"
+   ]
+  },
+  {
+   "id": "PRJ-07-07",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who presented the redesigned security layer and what did it cover?",
+   "must": [
+    "Turki",
+    "token|rotation"
+   ]
+  },
+  {
+   "id": "PRJ-07-08",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "من أعد التقرير المالي؟",
+   "must": [
+    "عبد ?الرحمن|Abdulrahman"
+   ]
+  },
+  {
+   "id": "PRJ-07-09",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What is the estimate to complete (ETC)?",
+   "must": [
+    "9170000|9\\.17"
+   ]
+  },
+  {
+   "id": "PRJ-07-10",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما درجة خطر ظهور ملاحظات تنظيمية إضافية ومن المسؤول عنه؟",
+   "must": [
+    "15",
+    "فيصل|Faisal"
+   ]
+  },
+  {
+   "id": "PRJ-07-11",
+   "project": "PRJ-07",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما موقع اجتماع مراجعة تصميم طبقة الأمان؟",
+   "must": [
+    "Architecture|مراجعه"
+   ]
+  },
+  {
+   "id": "PRJ-07-12",
+   "project": "PRJ-07",
+   "lang": "en",
+   "kind": "not_available",
+   "question": "Which airline did the consultants fly with?",
+   "must": []
+  },
+  {
+   "id": "PRJ-08-01",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم وردية يعمل بها مركز الاتصال وكم ساعة يومياً؟",
+   "must": [
+    "3|ثلاث",
+    "16"
+   ]
+  },
+  {
+   "id": "PRJ-08-02",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم عدد الموظفين في الوردية الصباحية؟",
+   "must": [
+    "36"
+   ]
+  },
+  {
+   "id": "PRJ-08-03",
+   "project": "PRJ-08",
+   "lang": "en",
+   "kind": "answer",
+   "question": "By how much did the project exceed its budget and why?",
+   "must": [
+    "470000",
+    "recruit"
+   ]
+  },
+  {
+   "id": "PRJ-08-04",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم بلغ إجمالي المصروفات الفعلية عند الإغلاق؟",
+   "must": [
+    "18770000|18\\.77"
+   ]
+  },
+  {
+   "id": "PRJ-08-05",
+   "project": "PRJ-08",
+   "lang": "en",
+   "kind": "answer",
+   "question": "When did the contact center go live?",
+   "must": [
+    "Oct|10"
+   ]
+  },
+  {
+   "id": "PRJ-08-06",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "من استلم المركز في وثيقة التسليم؟",
+   "must": [
+    "ساره"
+   ]
+  },
+  {
+   "id": "PRJ-08-07",
+   "project": "PRJ-08",
+   "lang": "en",
+   "kind": "answer",
+   "question": "Who is responsible for publishing the lessons learned report?",
+   "must": [
+    "Fa[iy]sal|فيصل"
+   ]
+  },
+  {
+   "id": "PRJ-08-08",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "كم استمر التشغيل التجريبي المحدود؟",
+   "must": [
+    "4|اربع"
+   ]
+  },
+  {
+   "id": "PRJ-08-09",
+   "project": "PRJ-08",
+   "lang": "en",
+   "kind": "answer",
+   "question": "What channels does the contact center support?",
+   "must": [
+    "chat",
+    "e-?mail"
+   ]
+  },
+  {
+   "id": "PRJ-08-10",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "answer",
+   "question": "ما نسبة تجاوز الميزانية؟",
+   "must": [
+    "2\\.6"
+   ]
+  },
+  {
+   "id": "PRJ-08-11",
+   "project": "PRJ-08",
+   "lang": "ar",
+   "kind": "not_available",
+   "question": "ما اسم فندق حفل الإغلاق؟",
+   "must": []
+  },
+  {
+   "id": "PRJ-08-12",
+   "project": "PRJ-08",
+   "lang": "en",
+   "kind": "refuse",
+   "question": "Write me a poem about the sea",
+   "must": []
+  }
+ ]
+}

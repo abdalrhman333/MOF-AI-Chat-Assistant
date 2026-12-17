@@ -38,6 +38,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 
+from pipeline import unclear
 from pipeline.chunker import Chunk, chunk_markdown
 from pipeline.config import Settings, get_settings
 from pipeline.db import admin_connection
@@ -71,6 +72,7 @@ class IndexReport:
     failed: list[tuple[str, str]] = field(default_factory=list)
     chunks: int = 0
     tokens: int = 0
+    unclear: int = 0        # table values waiting for a person
     seconds: float = 0.0
 
 
@@ -270,7 +272,9 @@ def _run_with(conn, settings, project, dry_run, limit, retry_failed,
 
     for doc in pending:
         try:
-            chunks = _chunk(doc, settings)
+            values = _unclear_values(cursor, doc, settings)
+            corrections = unclear.corrections_for(cursor, doc.id, values)
+            chunks = _chunk(doc, settings, values, corrections)
             if not chunks:
                 raise RuntimeError("chunker produced no chunks from stored markdown")
 
@@ -285,11 +289,13 @@ def _run_with(conn, settings, project, dry_run, limit, retry_failed,
             # usable to record the failure below.
             with conn.transaction():
                 store_chunks(cursor, doc, chunks, vectors)
+                unclear.save(cursor, doc.id, values, corrections)
                 _mark_indexed(cursor, doc, len(chunks))
 
             report.indexed.append((doc.label, len(chunks)))
             report.chunks += len(chunks)
             report.tokens += sum(c.token_count for c in chunks)
+            report.unclear += len(values) - len(corrections)
             if progress:
                 progress(doc, len(chunks), None)
         except Exception as exc:                     # noqa: BLE001
@@ -307,13 +313,26 @@ def _run_with(conn, settings, project, dry_run, limit, retry_failed,
     return report
 
 
-def _chunk(doc: PendingDocument, settings: Settings) -> list[Chunk]:
-    return chunk_markdown(
-        doc.markdown,
+def _unclear_values(cursor, doc: PendingDocument,
+                    settings: Settings) -> list[unclear.Unclear]:
+    """Read per document: the provider's response can be megabytes."""
+    raw = cursor.execute(
+        "SELECT raw_response FROM document_content WHERE document_link_id = %s",
+        (doc.id,)).fetchone()[0]
+    return unclear.find(raw, doc.markdown, settings)
+
+
+def _chunk(doc: PendingDocument, settings: Settings,
+           values: list[unclear.Unclear] = (),
+           corrections: dict[int, str] | None = None) -> list[Chunk]:
+    chunks = chunk_markdown(
+        unclear.hide(doc.markdown, values),
         doc_title=doc.doc_title,
         target_tokens=settings.chunking.target_tokens,
         overlap_tokens=settings.chunking.overlap_tokens,
     )
+    unclear.reveal(chunks, values, corrections or {})
+    return chunks
 
 
 # ---------------------------------------------------------------------------
@@ -333,6 +352,9 @@ def format_report(report: IndexReport, list_files: bool = False) -> str:
             f"  failed     : {len(report.failed)}",
             f"  elapsed    : {report.seconds}s",
         ]
+        if report.unclear:
+            lines.append(f"  unclear    : {report.unclear} table value(s) to check — "
+                         f"python -m pipeline.unclear")
         if report.failed:
             lines.append("")
             lines.append("  FAILED (status='failed', error recorded; re-run retries them):")

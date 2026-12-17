@@ -55,7 +55,7 @@ D:\MOF Enjaz Chatbot\infra\        <- this folder, tracked in git
   .env.example                      <- template, safe to commit
   postgres-spm\init\                <- SQL run once on first postgres-spm start
                                        (extensions only)
-  postgres-spm\migrations\          <- ongoing, additive schema (001-023),
+  postgres-spm\migrations\          <- ongoing, additive schema (001-024),
                                        all applied. NEVER apply by hand
   postgres-spm\apply_migrations.py  <- the migration runner: one transaction
                                        per file, records only on success,
@@ -125,7 +125,7 @@ python infra/postgres-spm/apply_migrations.py --status   # read-only preview
 python infra/postgres-spm/apply_migrations.py            # apply anything pending
 ```
 
-Expect `23 applied, 0 pending, 0 drifted`. Full detail, including the
+Expect `24 applied, 0 pending, 0 drifted`. Full detail, including the
 line-ending gotcha that made raw-byte checksums unreliable on Windows, is
 in `../Documentation/INFRASTRUCTURE.md` §7b.
 

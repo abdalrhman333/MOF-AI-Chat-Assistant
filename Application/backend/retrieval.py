@@ -21,7 +21,8 @@ paid completion in the loop.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import zip_longest
 
 from Application.backend import db
 from Application.backend.errors import BackendUnavailable
@@ -70,10 +71,27 @@ class RetrievalResult:
 
     @property
     def best_score(self) -> float:
-        return self.passages[0].score if self.passages else 0.0
+        return max((p.score for p in self.passages), default=0.0)
 
     def above(self, floor: float) -> list[Passage]:
         return [p for p in self.passages if p.score >= floor]
+
+
+def merge(first: list[Passage], second: list[Passage],
+          limit: int) -> list[Passage]:
+    """Two ranked lists as one: best of each, then second of each, and so on.
+
+    By rank, not by score. Scores from two different questions are not
+    comparable, and the longer question always scores higher.
+    """
+    chosen: dict[tuple, Passage] = {}
+    for pair in zip_longest(first, second):
+        for passage in pair:
+            if passage is not None:
+                chosen.setdefault(
+                    (passage.filename, passage.page, passage.text), passage)
+    return [replace(passage, rank=index + 1)
+            for index, passage in enumerate(list(chosen.values())[:limit])]
 
 
 # `<=>` is pgvector's cosine DISTANCE (0 = identical), so similarity is one

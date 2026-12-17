@@ -36,6 +36,7 @@ from Application.backend import registers as reg
 from Application.backend.answer import MIN_PASSAGE_BUDGET, select_context
 from Application.backend.errors import BackendUnavailable
 from Application.backend.session import Session
+from pipeline.chunker import count_tokens
 from pipeline.config import get_settings
 
 SESSION = Session(username="tester", project_code="PRJ-TEST")
@@ -254,9 +255,14 @@ def test_registers_are_charged_against_the_passage_budget():
     """Measured, not argued: on top of a full passage budget the registers
     pushed a turn to 7.0 s against AC08's five seconds."""
     settings = get_settings()
-    passages = [Passage("نص " * 400) for _ in range(12)]
+    # Enough to overfill the budget whatever it is set to. A fixed twelve
+    # stopped filling it when the ceiling rose to 13,000.
+    text = "نص " * 400
+    enough = settings.answering.max_context_tokens // count_tokens(text) + 2
+    passages = [Passage(text) for _ in range(enough)]
 
     without = select_context(passages, settings)
+    assert len(without) < enough, "the passages must overfill the budget"
     with_registers = select_context(passages, settings, reserved_tokens=3000)
     assert len(with_registers) < len(without), (
         "a large register must cost passages, not seconds")

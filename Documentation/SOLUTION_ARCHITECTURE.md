@@ -340,7 +340,7 @@ persistent data — lives under `D:\MOF_Installations`, never C:. See
 
 **A consequence worth stating: the deployment is reproducible from the
 repository, and the corpus is deliberately not part of it.** The Compose
-file, the `Dockerfile` and all 23 migrations are tracked, so a clone
+file, the `Dockerfile` and all 24 migrations are tracked, so a clone
 rebuilds the stack and reseeds every table — which is what makes moving to
 another machine a copy of four things rather than a rebuild
 (`MIGRATION.md`). The documents stay outside git, and not only for size:
@@ -441,7 +441,7 @@ That option exists for free because §`document_content` stores the
 markdown. (These offsets were wrong on 8 of 10 chunks in first testing —
 see `STATUS_AND_ROADMAP.md` §6.)
 
-**Status (2026-12-16): 749 chunks across 10 projects**, matching
+**Status (2026-12-17): 812 chunks across 11 projects**, matching
 `document_links.chunk_count` exactly per project.
 
 ### 4.8 Stage 0 (discovery) — what the scanner decides, and why

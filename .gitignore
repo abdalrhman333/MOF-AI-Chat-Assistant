@@ -53,3 +53,8 @@ Application/frontend/.next/
 Application/frontend/out/
 Application/frontend/next-env.d.ts
 Application/frontend/tsconfig.tsbuildinfo
+
+# Real ministry project details, loaded by hand and kept on this machine only.
+# See migrations/024 and Documentation/MIGRATION.md §4.
+infra/postgres-spm/private/
+evaluation/private/

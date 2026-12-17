@@ -348,16 +348,16 @@
   <header class="masthead">
     <div class="kicker">MOF · منصة إنجاز · Build state as of 7 September 2026</div>
     <h1>How the Enjaz assistant works today</h1>
-    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 59 project documents into 749 searchable passages, each visible only to its own project, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
+    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 64 project documents into 812 searchable passages, each visible only to its own project, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
   </header>
   <div class="underrule"></div>
 
   <div class="strip">
     <div class="cell"><span class="n">13</span><span class="k">containers running</span></div>
-    <div class="cell"><span class="n">23</span><span class="k">migrations applied, 0 drifted</span></div>
+    <div class="cell"><span class="n">24</span><span class="k">migrations applied, 0 drifted</span></div>
     <div class="cell"><span class="n">1,040</span><span class="k">tests passing</span></div>
-    <div class="cell"><span class="n">59</span><span class="k">documents, all indexed</span></div>
-    <div class="cell"><span class="n">749</span><span class="k">vectors, 10 projects</span></div>
+    <div class="cell"><span class="n">64</span><span class="k">documents, all indexed</span></div>
+    <div class="cell"><span class="n">812</span><span class="k">vectors, 11 projects</span></div>
     <div class="cell"><span class="n">0</span><span class="k">failed · 0 pending</span></div>
   </div>
   <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,040 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
@@ -402,8 +402,8 @@
         <!-- stage row -->
         <rect class="bx" x="20" y="166" width="150" height="96" rx="2"/>
         <text class="tm" x="32" y="192">D:\MOF_DataSample</text>
-        <text class="s" x="32" y="210">10 project folders</text>
-        <text class="s" x="32" y="226">59 files: .docx .pdf .pptx</text>
+        <text class="s" x="32" y="210">11 project folders</text>
+        <text class="s" x="32" y="226">64 files: .docx .pdf .pptx</text>
         <text class="s" x="32" y="248">mounted read-only</text>
 
         <line class="ln" x1="170" y1="214" x2="212" y2="214" marker-end="url(#a1)"/>
@@ -443,7 +443,7 @@
 
         <rect class="bx-a" x="894" y="166" width="166" height="96" rx="2"/>
         <text class="tm" x="908" y="190">document_chunks</text>
-        <text class="s" x="908" y="210">749 vectors, in</text>
+        <text class="s" x="908" y="210">812 vectors, in</text>
         <text class="s" x="908" y="226">mof-postgres-spm</text>
         <text class="s" x="908" y="242">each labelled with</text>
         <text class="s" x="908" y="256">its project</text>
@@ -471,10 +471,10 @@
         <text class="tm" x="230" y="424">mof-postgres-spm — the record of what exists and what state it is in</text>
         <rect class="bx" x="230" y="436" width="196" height="46" rx="2"/>
         <text class="tm" x="242" y="456">document_links</text>
-        <text class="s" x="242" y="472">59 rows · hash · status</text>
+        <text class="s" x="242" y="472">64 rows · hash · status</text>
         <rect class="bx" x="442" y="436" width="196" height="46" rx="2"/>
         <text class="tm" x="454" y="456">document_content</text>
-        <text class="s" x="454" y="472">59 rows · the OCR cache</text>
+        <text class="s" x="454" y="472">64 rows · the OCR cache</text>
         <rect class="bx" x="654" y="436" width="180" height="46" rx="2"/>
         <text class="tm" x="666" y="456">projects · users</text>
         <text class="s" x="666" y="472">assignments · registers</text>
@@ -704,7 +704,7 @@
         <line class="ln" x1="236" y1="391" x2="330" y2="391" marker-end="url(#a3)"/>
         <rect class="bx-a" x="334" y="368" width="726" height="44" rx="2"/>
         <text class="tm" x="348" y="388">UNCHANGED</text>
-        <text class="s" x="470" y="388">Zero writes. This is what all 59 files report today.</text>
+        <text class="s" x="470" y="388">Zero writes. This is what all 64 files report today.</text>
         <text class="s" x="348" y="405">A re-run over an untouched corpus is genuinely free.</text>
       </svg>
       </div>
@@ -743,7 +743,7 @@
         <text class="t" x="38" y="146">Which files need it?</text>
         <text class="s" x="38" y="166">Only those with no stored</text>
         <text class="s" x="38" y="182">text yet. Today: none —</text>
-        <text class="s" x="38" y="198">all 59 already done.</text>
+        <text class="s" x="38" y="198">all 64 already done.</text>
 
         <line class="ln" x1="220" y1="163" x2="272" y2="163" marker-end="url(#a4)"/>
 
@@ -951,7 +951,7 @@
 
         <!-- projects -->
         <line class="ln" x1="816" y1="192" x2="856" y2="192" marker-end="url(#a6)"/>
-        <text class="lbl" x="860" y="26">TEN PROJECTS, ONE TABLE</text>
+        <text class="lbl" x="860" y="26">PASSAGES PER PROJECT, ONE TABLE</text>
         <rect class="bx-a" x="860" y="36" width="200" height="356" rx="2"/>
         <text class="tm" x="874" y="60">PRJ-01</text><text class="s" x="1046" y="60" text-anchor="end">30</text>
         <text class="tm" x="874" y="82">PRJ-02</text><text class="s" x="1046" y="82" text-anchor="end">49</text>
@@ -961,8 +961,9 @@
         <text class="tm" x="874" y="170">PRJ-06</text><text class="s" x="1046" y="170" text-anchor="end">43</text>
         <text class="tm" x="874" y="192">PRJ-07</text><text class="s" x="1046" y="192" text-anchor="end">32</text>
         <text class="tm" x="874" y="214">PRJ-08</text><text class="s" x="1046" y="214" text-anchor="end">39</text>
-        <text class="tm" x="874" y="236">PRJ-09</text><text class="s" x="1046" y="236" text-anchor="end">71</text>
-        <text class="tm" x="874" y="258">TEST-PROJECT</text><text class="s" x="1046" y="258" text-anchor="end">358</text>
+        <text class="tm" x="874" y="232">PRJ-09</text><text class="s" x="1046" y="232" text-anchor="end">71</text>
+        <text class="tm" x="874" y="248">PRJ-10</text><text class="s" x="1046" y="248" text-anchor="end">63</text>
+        <text class="tm" x="874" y="264">TEST-PROJECT</text><text class="s" x="1046" y="264" text-anchor="end">358</text>
         <line class="ln" x1="874" y1="270" x2="1046" y2="270"/>
         <text class="s" x="874" y="290">The database shows each</text>
         <text class="s" x="874" y="306">session one project only.</text>
@@ -1519,7 +1520,7 @@
           <tr><th>Item</th><th class="num">Units</th><th class="num">Cost</th><th>Note</th></tr>
         </thead>
         <tbody>
-          <tr><td>Reading the corpus</td><td class="num">209 pages</td><td class="num">≈ $2.09</td><td>All 59 documents, once. Re-running bills nothing.</td></tr>
+          <tr><td>Reading the corpus</td><td class="num">254 pages</td><td class="num">≈ $2.54</td><td>All 64 documents, once. Re-running bills nothing.</td></tr>
           <tr><td>The extraction experiment</td><td class="num">87 pages</td><td class="num">≈ $0.87</td><td>Comparing Azure against free local reading — it reversed the plan</td></tr>
           <tr><td>Rebuilding after the test incident</td><td class="num">155 pages</td><td class="num">≈ $1.55</td><td>Recovery, described above. Verified identical to the original</td></tr>
           <tr><td>Embedding, twice over</td><td class="num">590,464 tokens</td><td class="num">&lt; $0.02</td><td>The whole corpus, indexed and re-indexed, for under two cents</td></tr>
@@ -1545,8 +1546,9 @@
           <tr><td class="mono">PRJ-07</td><td class="num">32</td></tr>
           <tr><td class="mono">PRJ-08</td><td class="num">39</td></tr>
           <tr><td class="mono">PRJ-09</td><td class="num">71</td><td>One real tender document, added after the rest to prove a new project can arrive later.</td></tr>
+          <tr><td class="mono">PRJ-10</td><td class="num">63</td><td>Five real ministry documents from one completed project, visible to a single user.</td></tr>
           <tr><td class="mono">TEST-PROJECT</td><td class="num">358</td><td>13 genuine real-world documents, kept with their original filenames — including a PowerPoint deck and a scanned, image-only PDF. This is where surprises come from.</td></tr>
-          <tr><td><strong>Total</strong></td><td class="num"><strong>749</strong></td><td>Matching the database exactly, on every project</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>812</strong></td><td>Matching the database exactly, on every project</td></tr>
         </tbody>
       </table>
     </div>

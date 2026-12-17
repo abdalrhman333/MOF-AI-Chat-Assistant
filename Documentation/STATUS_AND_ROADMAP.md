@@ -1,6 +1,6 @@
 # Status & Roadmap — MOF Enjaz Chatbot
 
-**Last verified:** 2026-12-16
+**Last verified:** 2026-12-17
 
 ---
 
@@ -327,8 +327,8 @@ all done; it is kept as a record.
 | # | Component | State |
 |---|---|---|
 | — | **Infrastructure** — 13 containers, the chat app included, all data on D: | ✅ |
-| — | **SPM schema** — 23 migrations, RLS, 25 regression tests | ✅ |
-| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 59 docs, 749 vectors in Postgres (§34) |
+| — | **SPM schema** — 24 migrations, RLS, 25 regression tests | ✅ |
+| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 64 docs, 812 vectors in Postgres (§34, §35) |
 | — | **Operations** — worker, daily schedule, stage locks, health check | ✅ runs unattended |
 | **1** | **Retrieval evaluation** — 29 tagged questions, MRR + recall | ✅ 2026-08-09, §13b |
 | **2** | **Session gate + scoped access** (AC09) — `Application/` | ✅ 2026-08-12, §14 |
@@ -799,6 +799,78 @@ What is real, and belongs to the chat backend: Arabic scores ~0.40 against
 English's ~0.60, and the correct chunk often ranks 2nd–3rd rather than 1st.
 That is **ranking**, not retrieval — the answer is in the results every
 time.
+
+---
+
+## 36. Better answers for every project (2026-12-17)
+
+**On the branch `improve-answers`, not live yet. Tests: 1,064 Python.**
+
+219 questions on `PRJ-10` showed 30 wrong or missed answers, and a new set
+over the other ten projects showed the same causes everywhere.
+
+| Cause | Change |
+|---|---|
+| Right passage found, then dropped by the 0.25 cut-off | `ANSWER_MIN_SCORE` 0.10 |
+| Right passage ranked below the 8 that were sent | `ANSWER_TOP_K` 30 and `ANSWER_MAX_CONTEXT_TOKENS` 13000, which must move together |
+| The model described a section that is only a title, or relabelled one section as another | Rules 2a and 2b in the system prompt |
+| The PDF reader misread a value and nobody looked at its confidence | `pipeline/unclear.py`, migration `025`, rule 2c |
+
+| Correct (automatic check) | Before | 20 passages | 30 passages |
+|---|---|---|---|
+| PRJ-10 (219) | 184 | 202 | 205 (204 read by hand) |
+| The other ten projects (118) | 97 | 110 | 114 |
+| Half of the replies within | 2.4 s | 2.2 s | 2.2 s |
+| 95% of the replies within | 3.1 s | 3.1 s | 3.1 s |
+| Document text per question | 2,600 tokens | 7,000 | 10,100 |
+
+The times are for the ten projects, asked one at a time. The only replies
+over five seconds were the first of each run, before and after alike.
+
+⚠️ **The follow-up search has its own number now.** It used to run when
+nothing cleared the cut-off. A bare "why?" scores 0.15–0.18, so a 0.10
+cut-off would have switched it off without any error. It is now
+`CONVERSATION_RETRY_BELOW_SCORE` (0.25), and the two searches are merged
+instead of one replacing the other.
+
+**Unclear values.** A table value of up to 12 characters, read with under
+50% confidence, reaches the assistant as "[غير واضح / UNCLEAR]". 26 values
+in 3 of the 64 files, nearly all icons in dashboard screenshots.
+`python -m pipeline.unclear` lists them and `--fix` records what the original
+says. The correction survives re-indexing and is dropped if the file
+changes. ⚠️ A misreading the reader is confident about is not caught.
+
+**Measured and left out.** Word search beside the vector search: one or two
+more passages found across 58 questions. A prompt rule about reading table
+columns: the one answer it targeted did not change.
+
+**Still wrong:** a few broad questions ("what are the phases?") whose
+passage ranks below 30, and one table answer that takes the wrong column.
+
+**To go live:** apply migration `025` BEFORE the new code starts (the indexer
+and `pipeline.status` read its table), rebuild the images, run the indexer
+once. No OCR is paid for again.
+
+---
+
+## 35. A project made of real ministry documents (2026-12-17)
+
+`PRJ-10`, "Real Documents", holds five real ministry PDFs (45 pages, about
+$0.45 to read) and is assigned to `noura.alharbi` only. 63 chunks; 812 in all.
+
+⚠️ **Nothing from those documents is in git, this file included.** Migration
+`024` carries the project's code, its neutral name and the assignment. The
+real dates, budget, names and risks are in `infra/postgres-spm/private/`,
+which is gitignored and loaded by hand (`MIGRATION.md` §4). Fields no
+document states are left empty, or read "غير مسجل" where the table requires
+a value.
+
+Checked live: ten questions in Arabic and English answered with the right
+sources, the three other users refused with `AccessDenied`, and the same
+subject refused from inside another project.
+
+**One manual step.** The classifier left one file `Unclassified`; it was set
+to `Business Requirements Document` and that file re-indexed.
 
 ---
 

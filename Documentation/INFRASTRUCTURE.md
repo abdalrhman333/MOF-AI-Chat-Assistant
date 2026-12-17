@@ -1,6 +1,6 @@
 # Infrastructure — MOF Enjaz Chatbot
 
-**Last verified:** 2026-12-16
+**Last verified:** 2026-12-17
 **Machine:** owner's own PC — Windows, RTX 3070, 32GB RAM, Docker Desktop
 (Compose v5, WSL2 backend)
 
@@ -118,7 +118,7 @@ D:\MOF Enjaz Chatbot\infra\        <- tracked in the repo
   .env.example                      <- template, safe to commit
   postgres-spm\init\                <- SQL run ONCE on first container creation
                                         (extensions only)
-  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-023).
+  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-024).
                                         Apply with the runner, never by hand
                                         — see §7b.
   postgres-spm\apply_migrations.py  <- the migration runner
@@ -565,7 +565,7 @@ A forgotten `WHERE` clause stops being a breach:
 
 ```sql
 -- as spm_app, scoped to PRJ-01
-SELECT * FROM document_links;   -- 5 rows, all PRJ-01 (not all 59 across 10 projects)
+SELECT * FROM document_links;   -- 5 rows, all PRJ-01 (not all 64 across 11 projects)
 SELECT * FROM document_links WHERE project_code = 'PRJ-03';   -- 0 rows
 ```
 
@@ -583,7 +583,7 @@ written* to *one gate that can be reviewed and tested once*.
 
 ---
 
-## 8. SPM database schema (as of migrations 001–023)
+## 8. SPM database schema (as of migrations 001–024)
 
 | Table | Purpose | Key columns |
 |---|---|---|
@@ -625,21 +625,21 @@ sheet).
 split.** RLS is granted per table: a register created without a policy is
 readable across every project and nothing warns. See §7c.
 
-Current data (2026-12-16): 10 projects, 4 users, 7 assignments, **59
+Current data (2026-12-17): 11 projects, 4 users, 8 assignments, **64
 document links**, all with a real SHA-256 and `file_path`, all extracted and
-all `indexed`; **749 vectors** in `document_chunks`; and 64 risks, 21 issues,
+all `indexed`; **812 vectors** in `document_chunks`; and 67 risks, 21 issues,
 12 change requests and 27 deliverables. Query it
 via `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data`, or
 visually via DBeaver (§3) — see `STATUS_AND_ROADMAP.md` §7 for exactly
 what's in `TEST-PROJECT`.
 
-`document_content` records **210 pages** of extraction, of which **209 were
+`document_content` records **255 pages** of extraction, of which **254 were
 billed** — the one fallback-extracted document cost nothing.
 Which extractor produced each row is recorded:
 
 ```sql
 SELECT ocr_model, count(*) FROM document_content GROUP BY 1;
---  prebuilt-layout    | 58
+--  prebuilt-layout    | 63
 --  native:python-docx |  1   <- DI rejected this file; see SOLUTION_ARCHITECTURE.md 4.9
 ```
 

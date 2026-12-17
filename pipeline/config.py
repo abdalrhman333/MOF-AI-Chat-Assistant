@@ -130,6 +130,11 @@ class OcrSettings:
     # the weaker extraction path and the run still reports "RECOVERED".
     transient_retries: int = 2
     transient_backoff_seconds: float = 2.0
+    # A table value this short, read with less confidence than this, is
+    # shown to the assistant as "unclear" and listed for a person. See
+    # unclear.py.
+    unclear_below: float = 0.5
+    unclear_max_chars: int = 12
 
 
 @dataclass(frozen=True)
@@ -210,27 +215,31 @@ class AnswerSettings:
     different things: retrieving more costs nothing extra, while *sending*
     more costs tokens and seconds against the AC08 five-second budget.
 
-    `min_score` is the floor below which the LLM is not called at all. A
-    question whose best match is noise should produce an honest "not in the
-    documents" rather than a paid call inviting the model to improvise.
-    Measured range on this corpus is roughly 0.31–0.56, so the default sits
-    below every genuine hit while still catching nothing-matched.
+    `min_score` is the floor below which a passage is not sent. It removes
+    noise and nothing more: the grounding rules in the prompt are what make
+    the model say "not in the documents". It was 0.25 until 2026-12-17, when
+    219 questions on scanned ministry forms showed right answers ranked
+    FIRST at 0.15–0.24 and thrown away. A low score is not a bad rank.
+
+    ⚠️ The three move together. Thirty passages are about 10,000 tokens on
+    this corpus and sometimes more, so raising `top_k` alone would have
+    been cut back by the old 6,000 ceiling without anybody noticing.
 
     `request_timeout_seconds` is a hard ceiling, not a target. AC08 asks for
     five seconds under *normal* conditions; this stops an abnormal request
     hanging indefinitely. Tightening it toward the budget belongs with the
     real latency work, once there are measurements to tighten against.
     """
-    top_k: int = 8
+    top_k: int = 30
     # Registers are rows, so they are capped by COUNT rather than by tokens:
     # a risk row is a predictable size, and "the first 40" is a limit a
     # reader can be told about. 40 covers every project in this corpus (the
     # largest register is 13) with room for a real one to grow.
     max_register_rows: int = 40
-    max_context_tokens: int = 6000
+    max_context_tokens: int = 13000
     max_completion_tokens: int = 2000
     temperature: float = 0.0
-    min_score: float = 0.25
+    min_score: float = 0.10
     request_timeout_seconds: float = 20.0
 
 
@@ -353,9 +362,13 @@ class ConversationSettings:
 
     So composing every query would spend an embedding on turns that do not
     need it and risk dragging the previous topic into a genuine change of
-    subject. `retry_below_floor` composes **only** when the bare question
-    found no evidence at all — which is the case that would otherwise
-    refuse, so the extra embedding buys an answer rather than a refinement.
+    subject. `retry_below_floor` switches the retry on, and it happens
+    **only** when the bare question's best match is under
+    `retry_below_score`.
+
+    That is its own number, not `min_score`. They were one number until the
+    floor dropped to 0.10, which a bare `لماذا؟` clears with noise — so
+    sharing it would have silently switched follow-ups off.
 
     `max_history_turns` and `max_history_tokens` bound what reaches the
     prompt. Both, because they fail differently: a cap on turns says nothing
@@ -365,6 +378,7 @@ class ConversationSettings:
     max_history_turns: int = 6
     max_history_tokens: int = 1500
     retry_below_floor: bool = True
+    retry_below_score: float = 0.25
 
 
 @dataclass(frozen=True)
@@ -504,6 +518,12 @@ def _ocr_from_env() -> OcrSettings:
         transient_backoff_seconds=float(
             _optional("OCR_TRANSIENT_BACKOFF_SECONDS",
                       str(OcrSettings.transient_backoff_seconds))
+        ),
+        unclear_below=float(
+            _optional("OCR_UNCLEAR_BELOW", str(OcrSettings.unclear_below))
+        ),
+        unclear_max_chars=int(
+            _optional("OCR_UNCLEAR_MAX_CHARS", str(OcrSettings.unclear_max_chars))
         ),
     )
 
@@ -671,6 +691,9 @@ def _conversation_from_env() -> ConversationSettings:
         retry_below_floor=_optional(
             "CONVERSATION_RETRY_BELOW_FLOOR", "true"
         ).lower() not in {"false", "0", "no"},
+        retry_below_score=float(
+            _optional("CONVERSATION_RETRY_BELOW_SCORE", str(d.retry_below_score))
+        ),
     )
 
 

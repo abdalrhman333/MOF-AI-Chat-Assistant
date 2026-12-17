@@ -45,7 +45,7 @@ from Application.backend.answer import (
     Timings,
     answer_question,
 )
-from Application.backend.retrieval import search
+from Application.backend.retrieval import merge, search
 from Application.backend.session import Session
 from pipeline.chunker import count_tokens
 from pipeline.config import Settings, get_settings
@@ -136,12 +136,15 @@ def _resolve_retrieval(session: Session, text: str, previous_question: str,
     An LLM rewrite would be the heavier alternative: a round-trip on every
     turn against the AC08 budget, to do what one extra embedding does on the
     minority of turns that need it.
+
+    "Weak" is `retry_below_score`, not the relevance floor: the floor only
+    removes noise, and a bare `لماذا؟` clears it.
     """
     found = search(session, text, settings=settings, embedder=embedder,
                    store=store)
-    floor = settings.answering.min_score
-    if (found.above(floor) or not previous_question
-            or not settings.conversation.retry_below_floor):
+    if (not previous_question
+            or not settings.conversation.retry_below_floor
+            or found.best_score >= settings.conversation.retry_below_score):
         return found
 
     # Traced separately: a turn that quietly embedded twice is the single
@@ -153,9 +156,15 @@ def _resolve_retrieval(session: Session, text: str, previous_question: str,
                          embedder=embedder, store=store)
     # Both embeddings were paid for, so both are reported. An AC08 number
     # that hid the retry would understate the turns that are slowest.
-    retried.embed_ms += found.embed_ms
-    retried.search_ms += found.search_ms
-    return retried if retried.above(floor) else found
+    found.embed_ms += retried.embed_ms
+    found.search_ms += retried.search_ms
+    if retried.above(settings.answering.min_score):
+        # Both, not one or the other. A weak match is sometimes a bare
+        # "why?" (the composed search is the right one) and sometimes a new
+        # question whose answer simply scores low (the first search is).
+        found.passages = merge(retried.passages, found.passages,
+                               settings.answering.top_k)
+    return found
 
 
 def handle_question(

@@ -133,6 +133,19 @@ project's currently indexed documents or its SPM record, and that they may \
 want to check the knowledge base or upload the document. Do NOT apologise \
 at length, and do NOT invent a partial answer. Set "used_passages" to [] and \
 "used_project_record" to false when you had nothing to use.
+2a. A TITLE IS NOT CONTENT. If the sources only name a section, an annex, \
+an attachment or a line in a table of contents, say it is mentioned but that \
+its content is not in the indexed documents. Never describe what it probably \
+contains.
+2b. KEEP THE SOURCE'S OWN LABELS. Never present one section's content as \
+another's: lessons learned are not closure recommendations, a planned figure \
+is not an actual one, a current phase is not the list of phases. If exactly \
+what was asked for is missing, say so first; you may then offer the nearest \
+thing, named as what it is.
+2c. "[غير واضح / UNCLEAR]" in a passage marks a value that could not be read reliably \
+from the scanned original. Say that the value is unclear in the document and \
+that the original file should be checked. Never guess it, and never read it \
+as a yes or a no.
 3. Cite what you actually used. In "used_passages" list only the numbers of \
 the passages you genuinely drew on. Set "used_project_record" to true only \
 if you used the record. Do NOT write file names, page numbers or record \

@@ -56,6 +56,7 @@ class Status:
     last_success: dict | None = None
     runs_unreadable: bool = False
     failures: list[dict] = field(default_factory=list)
+    unclear_values: int = 0
     consistency: list[dict] = field(default_factory=list)
     locks: list[dict] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
@@ -85,6 +86,10 @@ _CORPUS_SQL = """
 """
 
 _OCR_SQL = "SELECT count(*) FROM document_content"
+
+# Not a fault: the assistant already says these are unclear.
+_UNCLEAR_SQL = ("SELECT count(*) FROM document_unclear_values "
+                "WHERE corrected_value IS NULL")
 
 _FAILURES_SQL = """
     SELECT project_code, filename, left(coalesce(error_message, ''), 160)
@@ -145,6 +150,7 @@ def _collect_db(conn, status: Status) -> None:
         "indexed": indexed, "pending": pending, "failed": failed,
         "in_progress": in_progress, "chunks": chunks,
     }
+    status.unclear_values = cursor.execute(_UNCLEAR_SQL).fetchone()[0]
     status.last_indexed_at = last_indexed_at
     status.failures = [
         {"project": p, "filename": f, "error": e}
@@ -288,6 +294,8 @@ def format_status(status: Status, settings: Settings) -> str:
         f"  pending     : {corpus.get('pending', 0)}"
         f"   failed: {corpus.get('failed', 0)}"
         f"   in-progress: {corpus.get('in_progress', 0)}",
+        f"  unclear     : {status.unclear_values} table value(s) a person should check"
+        f"   (python -m pipeline.unclear)",
         f"  last run    : {_run_line(status.last_run)}",
         f"  last success: {_run_line(status.last_success)}",
         f"  last indexed: {_ago(status.last_indexed_at)}"
@@ -373,6 +381,7 @@ def to_dict(status: Status) -> dict:
         "consistency": status.consistency,
         "locks": status.locks,
         "failures": status.failures,
+        "unclear_values": status.unclear_values,
         "problems": [{"severity": p.severity, "message": p.message} for p in status.problems],
     }
 

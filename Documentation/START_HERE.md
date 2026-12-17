@@ -5,16 +5,16 @@ file first.** It tells you what this project is, which documents to read in
 what order, and how to verify the real state of the system before changing
 anything.
 
-**Last verified:** 2026-12-16 — after the vectors moved from Qdrant into
-Postgres and Qdrant was removed (§34): 13 containers, 23 migrations applied (0 pending, 0
-drifted), 10 projects, 749 vectors in `document_chunks`, `/health`
+**Last verified:** 2026-12-17 — after `PRJ-10` was added (§35) and the
+vectors moved from Qdrant into Postgres (§34): 13 containers, 24 migrations applied (0 pending, 0
+drifted), 11 projects, 812 vectors in `document_chunks`, `/health`
 answering, and **1,040 Python tests + 157 JavaScript
 passing**, none skipped. The `chat-api` image was then rebuilt and a
 signed-in session driven end to end in a browser: sign-in, project lock, a
 cited answer on PRJ-02, refresh, the knowledge base, and sign-out.
-Earlier state, still accurate — infra, full SPM schema (23 migrations,
+Earlier state, still accurate — infra, full SPM schema (24 migrations,
 row-level security enabled), complete mock corpus, and **the entire
-ingestion pipeline built and run over all 59 documents**: discovery → OCR →
+ingestion pipeline built and run over all 64 documents**: discovery → OCR →
 chunk → embed → store, the vectors living in **Postgres (pgvector)** under
 the same row-level security as everything else. Retrieval quality is measured, not guessed
 (`evaluation/`). `Application/` holds the AC09 session gate, grounded
@@ -198,14 +198,14 @@ verify them too, don't assume from this doc:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT code, status FROM projects ORDER BY code;"
-# expect 10 rows: PRJ-01..PRJ-09 + TEST-PROJECT
+# expect 11 rows: PRJ-01..PRJ-10 + TEST-PROJECT
 
 find "/d/MOF_DataSample" -maxdepth 1 -type d
-# expect 10 folders, same codes as above
+# expect 11 folders, same codes as above
 ```
 
 ```bash
-python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 23 applied, 0 pending, 0 drifted
+python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 24 applied, 0 pending, 0 drifted
 ```
 
 Stages 0 and 1 have run: every `document_links` row carries a real SHA-256
@@ -215,13 +215,13 @@ extracted to markdown.
 ```bash
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c \
   "SELECT count(*) total, count(file_hash) hashed FROM document_links;"
-# expect 59 | 59
+# expect 64 | 64
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c \
   "SELECT ocr_model, count(*) FROM document_content GROUP BY 1;"
-# expect prebuilt-layout | 58  and  native:python-docx | 1
+# expect prebuilt-layout | 63  and  native:python-docx | 1
 
 # Every stage is free to re-run on an unchanged corpus — that is the point:
-PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.scanner --dry-run   # unchanged 59, rows written 0
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.scanner --dry-run   # unchanged 64, rows written 0
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.ocr --dry-run       # candidates : 0
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.indexer --dry-run   # candidates : 0
 ```
@@ -321,7 +321,7 @@ DBeaver shows them, or:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
-# expect 10 projects, 749 rows in total
+# expect 11 projects, 812 rows in total
 ```
 
 **Python environment** — use the project venv, never system Python:
@@ -344,6 +344,23 @@ the database before embedding anything, and `--dry-run` costs nothing:
 ```bash
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m evaluation.retrieval_eval --dry-run
 PYTHONIOENCODING=utf-8 .venv/Scripts/python -m evaluation.retrieval_eval
+```
+
+**Measuring the answers themselves.** `evaluation/answer_questions.json`
+holds 96 questions over the eight fictional projects, each with what a
+correct reply must contain. Run it before and after changing the prompt, the
+passage settings or the chunker, and read the failures: the score is a first
+pass. It is a paid call per question.
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m evaluation.answer_eval --out after.json
+```
+
+**Values the PDF reader was unsure about** are shown to the assistant as
+"unclear" and wait for a person (`STATUS_AND_ROADMAP.md` §36):
+
+```bash
+PYTHONIOENCODING=utf-8 .venv/Scripts/python -m pipeline.unclear
 ```
 
 ⚠️ The often-repeated "Arabic ranking is the known gap" was **measured on

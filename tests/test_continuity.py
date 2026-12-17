@@ -384,7 +384,7 @@ def test_a_failing_retry_does_not_overwrite_the_original_result(monkeypatch):
     query's result would attribute its score to a question the user never
     asked. Assert the value, not just the behaviour (§6).
     """
-    original = ret.RetrievalResult(passages=[passage(score=0.19)],
+    original = ret.RetrievalResult(passages=[passage(score=0.09)],
                                    embed_ms=10, search_ms=1)
     worse = ret.RetrievalResult(passages=[passage(score=0.04)],
                                 embed_ms=10, search_ms=1)
@@ -396,7 +396,7 @@ def test_a_failing_retry_does_not_overwrite_the_original_result(monkeypatch):
     reply = talk.ask("B?", project_record=None, llm=RecordingLLM())
     assert reply.answer is not None
     assert reply.answer.passages_sent == 0, "a sub-floor passage was sent"
-    assert reply.answer.best_score == pytest.approx(0.19), \
+    assert reply.answer.best_score == pytest.approx(0.09), \
         "a failed retry must not report its own score as the question's"
 
 
@@ -418,6 +418,32 @@ def test_a_topicless_turn_does_not_become_the_composition_anchor(monkeypatch):
     talk.ask("Why?", project_record=None, llm=RecordingLLM())
     assert scripted.queries[-1] == "What is the approved budget? Why?", \
         f"composed against the wrong turn: {scripted.queries[-1]!r}"
+
+
+def test_a_bare_followup_still_retries_when_noise_clears_the_floor(monkeypatch):
+    """The floor dropped to 0.10 and a bare "why?" scores 0.15-0.18. Sharing
+    one number for both would have silently switched follow-ups off."""
+    noise = result(passage(score=0.17, text="noise"))
+    right = result(passage(score=0.45, text="right"))
+    scripted = ScriptedSearch({"What is the approved budget? Why?": right}, noise)
+    monkeypatch.setattr(conv, "search", scripted)
+
+    talk = conv.open_conversation(SESSION, settings=SETTINGS)
+    ask(talk, "What is the approved budget?")
+    reply = talk.ask("Why?", project_record=None, llm=RecordingLLM())
+    assert len(scripted.queries) == 2, "the follow-up was not retried"
+    assert reply.answer.passages_sent == 2, "both searches must reach the model"
+    assert reply.answer.best_score == pytest.approx(0.45)
+
+
+def test_merging_two_searches_keeps_both_and_renumbers():
+    """By rank, because scores of two different questions do not compare."""
+    a, b, c = (passage(score=s, text=n)
+               for n, s in (("a", .9), ("b", .8), ("c", .2)))
+    merged = ret.merge([a, b], [c, a], limit=10)
+    assert [p.text for p in merged] == ["a", "c", "b"]
+    assert [p.rank for p in merged] == [1, 2, 3]
+    assert len(ret.merge([a, b], [c], limit=2)) == 2
 
 
 def test_the_retry_can_be_disabled_by_configuration(monkeypatch):
