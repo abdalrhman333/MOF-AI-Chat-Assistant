@@ -118,7 +118,7 @@ D:\MOF Enjaz Chatbot\infra\        <- tracked in the repo
   .env.example                      <- template, safe to commit
   postgres-spm\init\                <- SQL run ONCE on first container creation
                                         (extensions only)
-  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-024).
+  postgres-spm\migrations\          <- ongoing, additive SPM schema (001-025).
                                         Apply with the runner, never by hand
                                         — see §7b.
   postgres-spm\apply_migrations.py  <- the migration runner
@@ -583,7 +583,7 @@ written* to *one gate that can be reviewed and tested once*.
 
 ---
 
-## 8. SPM database schema (as of migrations 001–024)
+## 8. SPM database schema (as of migrations 001–025)
 
 | Table | Purpose | Key columns |
 |---|---|---|
@@ -593,6 +593,7 @@ written* to *one gate that can be reviewed and tested once*.
 | `document_links` | Structured project↔document relationship (AC11), source for the knowledge-base page's type + indexing-status columns (AC10) | `project_code` (FK), `filename`, `file_path`, `doc_type` (**free text, not an enum** — real documents don't fit a closed category set), `language`, `contains_table`, `indexing_status` (`pending`/`indexing`/`indexed`/`failed`). Pipeline diagnostics: `error_message` (why it failed; cleared on later success), `indexed_at` (last successful index — lets AC10 show "indexed 3 days ago", not just "indexed"), `chunk_count` (sanity check — a 20-page doc yielding 1 chunk means the chunker broke). Change detection: `file_hash` (SHA-256; `NULL` = never scanned, treated as new) + `file_size_bytes` (cheap `stat`-based pre-check before hashing) — lets the scanner tell new/unchanged/modified apart so unchanged files are skipped free and edited ones are re-indexed |
 | `document_content` | OCR output cache, 1:1 with `document_links`. Exists so a chunking-strategy change never forces a re-OCR (which costs money per page). **The presence of a row here is the "OCR done" marker** — deliberately avoids a separate `ocr_status` column, so a failed embed/index step never re-pays for OCR | `document_link_id` (PK + FK, cascade), `markdown` (feeds chunking), `raw_response` (JSONB — full DI response, keeps structured tables/geometry that markdown drops), `page_count`, `ocr_model`, `ocr_api_version`, `extracted_at` |
 | `document_chunks` | **023** — the document vectors (pgvector), one row per chunk. Written by the pipeline, searched by the chat app, filtered to one project by row-level security. See `SOLUTION_ARCHITECTURE.md` §4.2 and §4.7 | (`document_link_id`, `chunk_index`) PK, `project_code` (FK together with the document, cascade), `embedding vector(1536)`, `text`, `page`, `section`, `char_start`/`char_end`, `has_table` |
+| `document_unclear_values` | **025** — table values the PDF reader was unsure of, and a person's correction. Pipeline only: `spm_app` is granted nothing | (`document_link_id`, `char_start`) PK, `as_read`, `confidence`, `corrected_value`, `file_hash` |
 
 ### The four registers (migrations 018–020, added 2026-11-03)
 
@@ -627,7 +628,7 @@ readable across every project and nothing warns. See §7c.
 
 Current data (2026-12-17): 11 projects, 4 users, 8 assignments, **64
 document links**, all with a real SHA-256 and `file_path`, all extracted and
-all `indexed`; **812 vectors** in `document_chunks`; and 67 risks, 21 issues,
+all `indexed`; **814 vectors** in `document_chunks`; and 67 risks, 21 issues,
 12 change requests and 27 deliverables. Query it
 via `docker exec -it mof-postgres-spm psql -U spm_admin -d spm_data`, or
 visually via DBeaver (§3) — see `STATUS_AND_ROADMAP.md` §7 for exactly

@@ -327,8 +327,8 @@ all done; it is kept as a record.
 | # | Component | State |
 |---|---|---|
 | — | **Infrastructure** — 13 containers, the chat app included, all data on D: | ✅ |
-| — | **SPM schema** — 24 migrations, RLS, 25 regression tests | ✅ |
-| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 64 docs, 812 vectors in Postgres (§34, §35) |
+| — | **SPM schema** — 25 migrations, RLS, 25 regression tests | ✅ |
+| — | **Ingestion pipeline** — scan → OCR → chunk → embed → index | ✅ 64 docs, 814 vectors in Postgres (§34, §36) |
 | — | **Operations** — worker, daily schedule, stage locks, health check | ✅ runs unattended |
 | **1** | **Retrieval evaluation** — 29 tagged questions, MRR + recall | ✅ 2026-08-09, §13b |
 | **2** | **Session gate + scoped access** (AC09) — `Application/` | ✅ 2026-08-12, §14 |
@@ -530,7 +530,7 @@ What it walks into, flagged in advance:
 .venv/Scripts/python -m pytest tests/ -q      # Windows
 ```
 
-**1,040 Python tests, about a minute**, across 37 files. The per-file counts
+**1,065 Python tests, about a minute**, across 39 files. The per-file counts
 are in `INVENTORY.md` §1. *(Counted from `--collect-only`, not estimated —
 this number has needed correcting several times when it was inferred
 instead.)*
@@ -804,7 +804,8 @@ time.
 
 ## 36. Better answers for every project (2026-12-17)
 
-**On the branch `improve-answers`, not live yet. Tests: 1,064 Python.**
+**Live since 2026-12-17, with 30 passages. Tests: 1,065 Python, 157
+JavaScript.** 64 documents, now 814 chunks.
 
 219 questions on `PRJ-10` showed 30 wrong or missed answers, and a new set
 over the other ten projects showed the same causes everywhere.
@@ -847,9 +848,12 @@ columns: the one answer it targeted did not change.
 **Still wrong:** a few broad questions ("what are the phases?") whose
 passage ranks below 30, and one table answer that takes the wrong column.
 
-**To go live:** apply migration `025` BEFORE the new code starts (the indexer
-and `pipeline.status` read its table), rebuild the images, run the indexer
-once. No OCR is paid for again.
+**On another installation:** apply migration `025` BEFORE the new code starts
+(the indexer and `pipeline.status` read its table), rebuild the images, run
+the indexer once. No OCR is paid for again.
+
+**Way back:** `D:\MOF_Installations\backups\2026-12-17-before-30-passages`
+(database) and the images tagged `before-30`.
 
 ---
 

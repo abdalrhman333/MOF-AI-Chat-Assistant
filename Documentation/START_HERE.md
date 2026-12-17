@@ -5,14 +5,14 @@ file first.** It tells you what this project is, which documents to read in
 what order, and how to verify the real state of the system before changing
 anything.
 
-**Last verified:** 2026-12-17 — after `PRJ-10` was added (§35) and the
-vectors moved from Qdrant into Postgres (§34): 13 containers, 24 migrations applied (0 pending, 0
-drifted), 11 projects, 812 vectors in `document_chunks`, `/health`
-answering, and **1,040 Python tests + 157 JavaScript
+**Last verified:** 2026-12-17 — after the better answers went live (§36), `PRJ-10` was added (§35) and the
+vectors moved from Qdrant into Postgres (§34): 13 containers, 25 migrations applied (0 pending, 0
+drifted), 11 projects, 814 vectors in `document_chunks`, `/health`
+answering, and **1,065 Python tests + 157 JavaScript
 passing**, none skipped. The `chat-api` image was then rebuilt and a
 signed-in session driven end to end in a browser: sign-in, project lock, a
 cited answer on PRJ-02, refresh, the knowledge base, and sign-out.
-Earlier state, still accurate — infra, full SPM schema (24 migrations,
+Earlier state, still accurate — infra, full SPM schema (25 migrations,
 row-level security enabled), complete mock corpus, and **the entire
 ingestion pipeline built and run over all 64 documents**: discovery → OCR →
 chunk → embed → store, the vectors living in **Postgres (pgvector)** under
@@ -39,7 +39,7 @@ Run the whole thing, and check it:
 
 ```bash
 cd infra && docker compose up -d                    # everything, the app included → http://localhost:8000
-.venv/Scripts/python -m pytest tests/ -q            # expect 1040 passed
+.venv/Scripts/python -m pytest tests/ -q            # expect 1065 passed
 ```
 
 **On a machine that holds only a clone of this repository**, run
@@ -205,7 +205,7 @@ find "/d/MOF_DataSample" -maxdepth 1 -type d
 ```
 
 ```bash
-python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 24 applied, 0 pending, 0 drifted
+python infra/postgres-spm/apply_migrations.py --status   # read-only; expect 25 applied, 0 pending, 0 drifted
 ```
 
 Stages 0 and 1 have run: every `document_links` row carries a real SHA-256
@@ -321,7 +321,7 @@ DBeaver shows them, or:
 
 ```bash
 MSYS_NO_PATHCONV=1 docker exec -i mof-postgres-spm psql -U spm_admin -d spm_data -c "SELECT project_code, count(*) FROM document_chunks GROUP BY 1 ORDER BY 1"
-# expect 11 projects, 812 rows in total
+# expect 11 projects, 814 rows in total
 ```
 
 **Python environment** — use the project venv, never system Python:

@@ -4,7 +4,7 @@
 machine it was built on.
 
 This is not a rebuild. The repository already carries the Compose file, the
-`Dockerfile`, all 24 migrations and every seed, so most of the system
+`Dockerfile`, all 25 migrations and every seed, so most of the system
 reconstructs itself from a clone. Four things it deliberately does not carry
 — and one of those is a decision rather than a copy.
 
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File scripts\bootstrap.ps1
 ```
 
 `scripts/bootstrap.ps1` checks the prerequisites and the four uncarried
-assets, brings up all 13 containers, applies the 24 migrations and runs the
+assets, brings up all 13 containers, applies the 25 migrations and runs the
 test suite. It **does not run the ingestion pipeline**, because Stage 1 is
 billed per page; it prints that command for you to run deliberately (§5).
 
@@ -256,8 +256,8 @@ place under the new machine's `DATA_ROOT`.
    docker compose exec pipeline-worker python -m pipeline.tasks ingest --wait
    ```
 10. **Verify against §3 of `START_HERE.md`**, not against this file: 14
-    containers, 24 migrations applied, 11 projects, 812 rows in
-    `document_chunks`, 1,040 tests, and a real sign-in at http://localhost:8000.
+    containers, 25 migrations applied, 11 projects, 814 rows in
+    `document_chunks`, 1,065 tests, and a real sign-in at http://localhost:8000.
 
 ---
 

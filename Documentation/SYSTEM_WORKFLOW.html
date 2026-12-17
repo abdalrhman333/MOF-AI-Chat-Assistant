@@ -348,19 +348,19 @@
   <header class="masthead">
     <div class="kicker">MOF · منصة إنجاز · Build state as of 7 September 2026</div>
     <h1>How the Enjaz assistant works today</h1>
-    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 64 project documents into 812 searchable passages, each visible only to its own project, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
+    <p class="standfirst">A walk through everything that has actually been built — the infrastructure it runs on, the database underneath it, the pipeline that turns 64 project documents into 814 searchable passages, each visible only to its own project, the gate that decides who may open which project, the assistant a person actually types into, and the measurement that says whether any of it is any good.</p>
   </header>
   <div class="underrule"></div>
 
   <div class="strip">
     <div class="cell"><span class="n">13</span><span class="k">containers running</span></div>
     <div class="cell"><span class="n">24</span><span class="k">migrations applied, 0 drifted</span></div>
-    <div class="cell"><span class="n">1,040</span><span class="k">tests passing</span></div>
+    <div class="cell"><span class="n">1,065</span><span class="k">tests passing</span></div>
     <div class="cell"><span class="n">64</span><span class="k">documents, all indexed</span></div>
-    <div class="cell"><span class="n">812</span><span class="k">vectors, 11 projects</span></div>
+    <div class="cell"><span class="n">814</span><span class="k">vectors, 11 projects</span></div>
     <div class="cell"><span class="n">0</span><span class="k">failed · 0 pending</span></div>
   </div>
-  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,040 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
+  <p class="stamp">Every number above was read from the running system, not from a document — <b>docker compose ps</b>, <b>apply_migrations.py --status</b>, <b>pytest</b> (1,065 Python + 157 JavaScript), <b>pipeline.status</b> (exit 0, HEALTHY) and <b>pipeline.scanner --dry-run</b> (rows written 0).</p>
 
   <!-- ============================================================= -->
   <section>
@@ -443,7 +443,7 @@
 
         <rect class="bx-a" x="894" y="166" width="166" height="96" rx="2"/>
         <text class="tm" x="908" y="190">document_chunks</text>
-        <text class="s" x="908" y="210">812 vectors, in</text>
+        <text class="s" x="908" y="210">814 vectors, in</text>
         <text class="s" x="908" y="226">mof-postgres-spm</text>
         <text class="s" x="908" y="242">each labelled with</text>
         <text class="s" x="908" y="256">its project</text>
@@ -1447,7 +1447,7 @@
     <div class="shead"><span class="snum">16</span><h2>How any of this is known to work</h2></div>
     <div class="srule"></div>
 
-    <p class="lead">1,040 automated tests, running in about a minute. But the tests are not the interesting part — the method used to check the tests themselves is.</p>
+    <p class="lead">1,065 automated tests, running in about a minute. But the tests are not the interesting part — the method used to check the tests themselves is.</p>
 
     <p><strong>Every safety feature was proved by deliberately breaking it</strong> and confirming that the intended test caught the break. 74 such breakages were run across the pipeline and the access gate, and everything added since has been held to the same standard — the frontend, for instance, was checked against twelve, all caught. The ones that slip through are the valuable ones: each has exposed a real gap that was invisible on inspection, including a test that quietly passed against broken code because it imported the very constant it was supposed to be checking, and a security check that no test was watching at all.</p>
 
@@ -1547,8 +1547,8 @@
           <tr><td class="mono">PRJ-08</td><td class="num">39</td></tr>
           <tr><td class="mono">PRJ-09</td><td class="num">71</td><td>One real tender document, added after the rest to prove a new project can arrive later.</td></tr>
           <tr><td class="mono">PRJ-10</td><td class="num">63</td><td>Five real ministry documents from one completed project, visible to a single user.</td></tr>
-          <tr><td class="mono">TEST-PROJECT</td><td class="num">358</td><td>13 genuine real-world documents, kept with their original filenames — including a PowerPoint deck and a scanned, image-only PDF. This is where surprises come from.</td></tr>
-          <tr><td><strong>Total</strong></td><td class="num"><strong>812</strong></td><td>Matching the database exactly, on every project</td></tr>
+          <tr><td class="mono">TEST-PROJECT</td><td class="num">360</td><td>13 genuine real-world documents, kept with their original filenames — including a PowerPoint deck and a scanned, image-only PDF. This is where surprises come from.</td></tr>
+          <tr><td><strong>Total</strong></td><td class="num"><strong>814</strong></td><td>Matching the database exactly, on every project</td></tr>
         </tbody>
       </table>
     </div>
